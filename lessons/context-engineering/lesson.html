@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Context Engineering: escolher o que o modelo vê</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Oxanium:wght@600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#FFFFFF;--subtle:#F5F7F9;
+  --ink:#1B2632;--body:#263444;--muted:#4A5D72;--faint:#677A8E;
+  --line:#E3E8ED;--line2:#CBD3DB;
+  --sand-bg:#FCFAF7;--sand-bd:#E6D5C1;--sand-ink:#5B4630;
+  --term:#5A4BD1;--term-bg:#ECEAFB;
+  --ok:#2F8A5B;--ok-bg:#E3F3EA;--no:#B83A31;--no-bg:#FBE6E3;
+  --blue:#3767A8;--amber:#B87A12;--purple:#5A4BD1;--green:#2F8A5B;--teal:#0E7C86;--sand:#8A6A3F;
+  --back:#C9A96E;
+  --sans:Onest,system-ui,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--body);font:400 16px/1.65 var(--sans)}
+main{max-width:760px;margin:0 auto;padding:48px 16px 80px}
+h1{font-weight:700;font-size:clamp(24px,3.4vw,30px);line-height:1.2;letter-spacing:-.03em;color:var(--ink);margin:0 0 8px;text-wrap:balance}
+.promise{font-size:17px;color:var(--muted);margin:0 0 28px}
+section{margin-top:52px}
+.sec{display:flex;align-items:center;gap:10px;margin:0 0 12px;font:600 12px/1 Oxanium,var(--sans);text-transform:uppercase;letter-spacing:.08em;color:var(--c)}
+.sec i{width:26px;height:26px;border-radius:4px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 12%,transparent)}
+.sec svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+h2{font-weight:600;font-size:20px;line-height:1.3;letter-spacing:-.03em;color:var(--ink);margin:0 0 12px;text-wrap:balance}
+h3{font-weight:600;font-size:16px;color:var(--ink);margin:28px 0 8px}
+p{margin:0 0 14px}
+a{color:var(--blue)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+code{font:400 .88em var(--mono);background:var(--subtle);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+pre{font-variant-ligatures:none;background:#0F161E;color:#D9DFE5;border-radius:4px;padding:16px;overflow-x:auto;font:400 13px/1.6 var(--mono);margin:0 0 14px}
+pre code{background:none;border:0;padding:0;font-size:inherit;color:inherit}
+.fig{margin:20px 0;overflow-x:auto}
+.fig svg{display:block;width:100%;min-width:600px;height:auto}
+svg text{font-family:var(--sans)}
+svg .m{font-family:var(--mono)}
+.panel{border:1px solid var(--line);border-radius:4px;padding:16px;margin:20px 0}
+.panel>b{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-weight:500;color:var(--ink);margin-bottom:10px}
+.panel>b span{font:500 14px var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.panel p{margin:0}
+.panel+.panel{margin-top:-8px}
+.lost{background:var(--no-bg);color:var(--no);border-radius:4px;padding:1px 3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chips span{font:400 14px/1 var(--mono);white-space:pre;padding:7px 8px;border-radius:4px;border:1px solid var(--line2);background:var(--subtle);color:var(--ink)}
+.chips.t span{border-color:color-mix(in srgb,var(--blue) 40%,transparent);background:color-mix(in srgb,var(--blue) 8%,transparent)}
+.key{background:var(--sand-bg);border:1px solid var(--sand-bd);border-radius:4px;padding:16px 18px;margin:24px 0}
+.key strong{display:block;font-weight:600;color:var(--sand-ink);margin-bottom:4px}
+.key p{margin:0}
+.tw{overflow-x:auto;margin:16px 0}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--muted);border-bottom-color:var(--line2)}
+td:first-child{font-weight:500;color:var(--ink)}
+dl{margin:0}
+dl div{padding:12px 0;border-bottom:1px solid var(--line)}
+dt{display:inline-block;font-weight:500;color:var(--term);background:var(--term-bg);border-radius:4px;padding:1px 8px}
+dd{margin:6px 0 0}
+dd small{display:block;font-size:14px;color:var(--faint)}
+.q{border:1px solid var(--line);border-radius:4px;padding:18px;margin:0 0 16px}
+.q>p{font-weight:500;color:var(--ink)}
+.q button{display:block;width:100%;text-align:left;font:500 15px/1.45 var(--sans);color:var(--body);background:var(--bg);border:1px solid var(--line2);border-radius:4px;padding:11px 14px;margin-top:8px;cursor:pointer}
+.q button:hover:enabled{background:var(--subtle)}
+.q button:disabled{cursor:default}
+.q button.ok{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+.q button.no{background:var(--no-bg);border-color:var(--no);color:var(--no)}
+.why{margin:14px 0 0}
+.src{list-style:none;padding:0;margin:0}
+.src li{padding:12px 0;border-bottom:1px solid var(--line)}
+.next{display:inline-block;font-size:13px;font-weight:500;color:var(--ok);background:var(--ok-bg);border-radius:4px;padding:1px 8px;margin-left:6px}
+.note{font-size:14px;color:var(--muted)}
+@media print{
+  main{max-width:none;padding:0}
+  .why{display:block!important}
+  .q,.panel,.fig,pre{break-inside:avoid}
+  pre{background:#fff;color:#1B2632;border:1px solid var(--line2);white-space:pre-wrap}
+  .q button[data-ok]{background:var(--ok-bg);border-color:var(--ok)}
+}
+</style>
+</head>
+<body>
+<main>
+<h1>Context Engineering: escolher o que o modelo vê</h1>
+<p class="promise">Por que dar mais informação pode piorar a resposta, e como decidir, a cada passo, o que entra e o que sai.</p>
+
+<div class="fig">
+<svg viewBox="0 0 728 214" role="img" aria-label="Mapa: instruções, ferramentas, histórico, dados e memória passam por uma curadoria. Só uma parte entra no contexto que o modelo lê a cada passo.">
+<defs><marker id="b" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="s" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--back)"/></marker><marker id="r" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--no)"/></marker></defs><rect x="196" y="10" width="188" height="194" rx="4" fill="var(--sand-bg)" stroke="var(--sand-bd)" stroke-width="1.5"/><text x="212" y="34" font-size="14" font-weight="600" text-anchor="start" fill="var(--sand-ink)">Curadoria</text>
+<rect x="8" y="11" width="132" height="32" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="74" y="32" font-size="14" font-weight="500" text-anchor="middle" fill="var(--ink)">Instruções</text>
+<rect x="8" y="51" width="132" height="32" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="74" y="72" font-size="14" font-weight="500" text-anchor="middle" fill="var(--ink)">Ferramentas</text>
+<rect x="8" y="91" width="132" height="32" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="74" y="112" font-size="14" font-weight="500" text-anchor="middle" fill="var(--ink)">Histórico</text>
+<rect x="8" y="131" width="132" height="32" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="74" y="152" font-size="14" font-weight="500" text-anchor="middle" fill="var(--ink)">Dados</text>
+<rect x="8" y="171" width="132" height="32" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="74" y="192" font-size="14" font-weight="500" text-anchor="middle" fill="var(--ink)">Memória</text>
+<rect x="214" y="52" width="152" height="50" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="290" y="82" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Selecionar</text>
+<rect x="214" y="130" width="152" height="50" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="290" y="160" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Remover</text>
+<rect x="452" y="80" width="118" height="54" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="511" y="112" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Contexto</text>
+<rect x="636" y="80" width="84" height="54" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="678" y="112" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Modelo</text>
+<path d="M142 27H194" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)"/>
+<path d="M142 67H194" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)"/>
+<path d="M142 107H194" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)"/>
+<path d="M142 147H194" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)"/>
+<path d="M142 187H194" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)"/>
+<path d="M386 107H450" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)"/>
+<path d="M572 107H634" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)"/>
+</svg>
+</div>
+
+<section>
+<div class="sec" style="--c:var(--blue)"><i><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></i>O cenário</div>
+<h2>O bot da Ana responde sobre um pedido</h2>
+<p>Bruno pergunta: <em>“Qual é a situação do pedido 48213?”</em>. O sistema tem a resposta em uma linha:</p><pre><code>Pedido 48213: chega amanhã.</code></pre>
+
+<p>Como não sabe de antemão qual pedido será perguntado, Ana decide mandar uma lista com vários pedidos recentes. O raciocínio parece bom: “melhor sobrar informação do que faltar”.</p>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--no)"><i><svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></i>O que quebra</div>
+<h2>A resposta certa está lá, e o modelo erra</h2>
+<p>Ana testa cinco situações diferentes para o mesmo pedido. A linha certa está <strong>sempre</strong> presente. Só muda a quantidade de outros pedidos em volta:</p>
+<div class="fig">
+<svg viewBox="0 0 728 172" role="img" aria-label="Acertos em 5 perguntas: sem outros pedidos, 5; com 5 outros, 2; com 15, 1; com 40, 2.">
+<text x="8" y="29" font-size="14" font-weight="400" text-anchor="start" fill="var(--ink)">Só o pedido certo</text><rect x="150" y="14" width="330" height="20" rx="2" fill="var(--blue)" opacity="1"/><text class="m" x="492" y="29" font-size="14" font-weight="400" text-anchor="start" fill="var(--body)">5 de 5</text><text class="m" x="720" y="29" font-size="13" font-weight="400" text-anchor="end" fill="var(--muted)">13 tokens</text>
+<text x="8" y="69" font-size="14" font-weight="400" text-anchor="start" fill="var(--ink)">+ 5 outros</text><rect x="150" y="54" width="132" height="20" rx="2" fill="var(--no)" opacity="0.6"/><text class="m" x="294" y="69" font-size="14" font-weight="400" text-anchor="start" fill="var(--body)">2 de 5</text><text class="m" x="720" y="69" font-size="13" font-weight="400" text-anchor="end" fill="var(--muted)">80 tokens</text>
+<text x="8" y="109" font-size="14" font-weight="400" text-anchor="start" fill="var(--ink)">+ 15 outros</text><rect x="150" y="94" width="66" height="20" rx="2" fill="var(--no)" opacity="0.6"/><text class="m" x="228" y="109" font-size="14" font-weight="400" text-anchor="start" fill="var(--body)">1 de 5</text><text class="m" x="720" y="109" font-size="13" font-weight="400" text-anchor="end" fill="var(--muted)">215 tokens</text>
+<text x="8" y="149" font-size="14" font-weight="400" text-anchor="start" fill="var(--ink)">+ 40 outros</text><rect x="150" y="134" width="132" height="20" rx="2" fill="var(--no)" opacity="0.6"/><text class="m" x="294" y="149" font-size="14" font-weight="400" text-anchor="start" fill="var(--body)">2 de 5</text><text class="m" x="720" y="149" font-size="13" font-weight="400" text-anchor="end" fill="var(--muted)">548 tokens</text>
+</svg>
+</div>
+
+<p class="note">Medição desta lição com o Qwen2.5-0.5B-Instruct, sem sorteio. Os tokens contam só a lista. É um modelo muito pequeno, por isso o efeito aparece tão cedo, e cinco perguntas servem para ilustrar, não para estimar uma taxa.</p>
+<p>Um dos erros foi responder “aguarda pagamento”, a situação de <strong>outro</strong> pedido da lista. E nada estourou: 548 tokens são uma fração mínima da janela do modelo.</p>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--amber)"><i><svg viewBox="0 0 24 24"><path d="M18 11a7 7 0 1 1-14 0a7 7 0 0 1 14 0M21 21l-4.3-4.3"/></svg></i>Por que quebra</div>
+<h2>A atenção do modelo se divide por tudo o que está ali</h2>
+<p>O modelo relaciona cada token com todos os outros. Quanto mais tokens, mais relações disputam a atenção dele. E as linhas extras não eram neutras: eram quase iguais à certa, um tipo de ruído que confunde mais do que texto sem relação.</p>
+<p>Modelos grandes aguentam muito mais, mas não escapam. Um estudo da Chroma testou 18 modelos, entre eles GPT-4.1, Claude 4 e Gemini 2.5, e viu o desempenho ficar menos confiável conforme a entrada cresce. Outro estudo, com modelos de 2023, mostrou que a informação no <strong>meio</strong> de um contexto longo costuma ser a menos aproveitada.</p>
+<p>Num agente, o problema se agrava sozinho. Cada volta acrescenta um pedido de ferramenta e um resultado, e tudo é reenviado na volta seguinte. Depois de 30 consultas, o histórico tem 30 resultados, e talvez dois ainda importem.</p>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--purple)"><i><svg viewBox="0 0 24 24"><path d="M20.6 13.4 12 22l-9-9V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01"/></svg></i>O nome técnico</div>
+<h2>Degradação de contexto e context engineering</h2>
+<p><strong>Contexto</strong> é o conjunto de tokens que o modelo recebe em uma chamada: instruções, ferramentas, exemplos, histórico, dados e memória. A perda de precisão conforme ele cresce se chama <strong>context rot</strong> (degradação de contexto).</p>
+<p><strong>Context engineering</strong> é decidir, a cada chamada, quais tokens entram e quais saem. Escrever um bom prompt é uma parte disso. A diferença é que escrever o prompt é uma tarefa pontual, e o contexto se monta de novo a cada passo.</p><div class="key"><strong>A ideia central</strong><p>Procure o menor conjunto de informações úteis que ainda permite acertar. Caber na janela não é motivo para entrar.</p></div>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--green)"><i><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4L15 12l-3-3z"/></svg></i>Como resolver</div>
+<h2>O que entra, o que espera e o que sai</h2>
+<h3>1. Contra os dados demais: filtre antes com código</h3>
+<p>A pergunta cita o pedido 48213. Uma consulta ao banco traz só aquela linha, e o teste volta a 5 de 5. Use o modelo para entender linguagem e o código para filtrar.</p>
+
+<h3>2. Contra o “vai que precisa”: busque na hora</h3>
+<p>Em vez de carregar tudo, deixe referências leves e uma forma de abri-las. O agente recebe a ferramenta <code>consultar_pedido</code> e a usa quando aparece um número. O custo é uma volta a mais.</p>
+<p>O mesmo vale para as <strong>ferramentas</strong>. Cada uma ocupa espaço com sua descrição e vira mais uma opção para confundir. Se nem uma pessoa do time sabe dizer qual usar em uma situação, não espere que o modelo saiba.</p>
+<div class="fig">
+<svg viewBox="0 0 728 200" role="img" aria-label="Para a pergunta sobre o pedido, entram instruções, uma ferramenta, a linha do pedido e a pergunta. Ficam fora os outros pedidos, a política de trocas, as ferramentas de reembolso e conversas antigas.">
+<text x="230" y="22" font-size="14" font-weight="500" text-anchor="middle" fill="var(--muted)">Entra neste passo</text><rect x="120" y="36" width="220" height="32" rx="4" fill="var(--ok-bg)" stroke="var(--ok)"/><text x="230" y="57" font-size="14" font-weight="500" text-anchor="middle" fill="var(--ok)">Instruções do bot</text><rect x="120" y="76" width="220" height="32" rx="4" fill="var(--ok-bg)" stroke="var(--ok)"/><text x="230" y="97" font-size="14" font-weight="500" text-anchor="middle" fill="var(--ok)">consultar_pedido</text><rect x="120" y="116" width="220" height="32" rx="4" fill="var(--ok-bg)" stroke="var(--ok)"/><text x="230" y="137" font-size="14" font-weight="500" text-anchor="middle" fill="var(--ok)">Pedido 48213</text><rect x="120" y="156" width="220" height="32" rx="4" fill="var(--ok-bg)" stroke="var(--ok)"/><text x="230" y="177" font-size="14" font-weight="500" text-anchor="middle" fill="var(--ok)">Pergunta do Bruno</text>
+<text x="498" y="22" font-size="14" font-weight="500" text-anchor="middle" fill="var(--muted)">Fica de fora</text><rect x="388" y="36" width="220" height="32" rx="4" fill="var(--no-bg)" stroke="var(--no)"/><text x="498" y="57" font-size="14" font-weight="500" text-anchor="middle" fill="var(--no)">Outros 40 pedidos</text><rect x="388" y="76" width="220" height="32" rx="4" fill="var(--no-bg)" stroke="var(--no)"/><text x="498" y="97" font-size="14" font-weight="500" text-anchor="middle" fill="var(--no)">Política de trocas</text><rect x="388" y="116" width="220" height="32" rx="4" fill="var(--no-bg)" stroke="var(--no)"/><text x="498" y="137" font-size="14" font-weight="500" text-anchor="middle" fill="var(--no)">Ferramenta de reembolso</text><rect x="388" y="156" width="220" height="32" rx="4" fill="var(--no-bg)" stroke="var(--no)"/><text x="498" y="177" font-size="14" font-weight="500" text-anchor="middle" fill="var(--no)">Conversa do mês passado</text>
+</svg>
+</div>
+
+<p>No passo seguinte, se Bruno pedir uma troca, a política entra. A escolha é por passo, não por sistema.</p>
+
+<h3>3. Contra o histórico que incha: remova o que já foi usado</h3>
+<p>O resultado bruto de uma consulta antiga é o primeiro candidato a sair, porque em geral o agente já tirou dele o que precisava. A API da Anthropic faz isso com uma configuração:</p><pre><code>resposta = client.beta.messages.create(
+    model="claude-opus-5-5", max_tokens=16000,
+    betas=["context-management-2025-06-27"],
+    context_management={"edits": [{
+        "type": "clear_tool_uses_20250919",
+        "trigger": {"type": "input_tokens", "value": 30000},  # quando limpar
+        "keep": {"type": "tool_uses", "value": 3},            # resultados recentes
+        "exclude_tools": ["consultar_politica"],              # nunca limpar
+    }]},
+    tools=ferramentas, messages=mensagens,
+)</code></pre>
+
+<p>No lugar de cada resultado removido fica um aviso, então o modelo sabe que ele existiu. Há um custo: mudar o contexto invalida o <strong>cache de prompt</strong> daquele ponto em diante. Limpe bastante de uma vez, e não um pouco a cada volta.</p>
+
+<h3>4. Contra a tarefa longa demais: resuma, anote ou divida</h3><div class="tw"><table>
+<tr><th>Técnica</th><th>Como funciona</th><th>Boa para</th></tr>
+<tr><td>Compactação</td><td>Resume a conversa e recomeça com o resumo</td><td>Conversas longas</td></tr>
+<tr><td>Anotações</td><td>O agente escreve o progresso fora do contexto e relê depois</td><td>Trabalho com etapas claras</td></tr>
+<tr><td>Subagentes</td><td>Outro agente pesquisa em um contexto limpo e devolve só um resumo</td><td>Pesquisas que leem muita coisa</td></tr>
+</table></div>
+
+<p>O risco das três é perder um detalhe que só fará falta depois. Antes de remover, separe o que <strong>não pode sumir</strong>: decisões tomadas, restrições do usuário, identificadores e problemas em aberto.</p><div class="panel">
+<b>Resumo que perde <span></span></b>
+<p>Cliente quer trocar um tênis. Conversa em andamento.</p>
+</div>
+<div class="panel">
+<b>Resumo que preserva <span></span></b>
+<p>Bruno, pedido 48213, troca do 41 pelo 42. Estoque conferido: 3 unidades. Ele <strong>não aceita outra cor</strong>. Falta: registrar a troca.</p>
+</div>
+<div class="tw"><table>
+<tr><th>Problema</th><th>Correção</th><th>O que ainda sobra</th></tr>
+<tr><td>Dados irrelevantes</td><td>Filtrar com código</td><td>O filtro pode descartar o que importava</td></tr>
+<tr><td>Carga antecipada</td><td>Buscar quando precisar</td><td>Mais voltas e mais demora</td></tr>
+<tr><td>Resultados velhos</td><td>Limpar e manter os recentes</td><td>Recriar o cache</td></tr>
+<tr><td>Tarefa longa</td><td>Compactar, anotar ou dividir</td><td>Detalhes perdidos no resumo</td></tr>
+</table></div>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--purple)"><i><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></i>Termos</div>
+<dl>
+<div><dt>Contexto</dt><dd>O conjunto de tokens que o modelo recebe em uma chamada.<small>Evite: “prompt”, quando se fala do todo</small></dd></div>
+<div><dt>Context engineering</dt><dd>A escolha contínua do que entra e do que sai do contexto.<small>Evite: “prompt engineering”</small></dd></div>
+<div><dt>Context rot</dt><dd>A perda de precisão conforme o contexto cresce.<small>Evite: “estourar a janela”</small></dd></div>
+<div><dt>Distrator</dt><dd>Informação parecida com a certa, mas que não responde à pergunta.<small>Evite: “dado errado”</small></dd></div>
+<div><dt>Busca na hora (just in time)</dt><dd>Carregar um dado só quando o passo exige.<small>Evite: “carregamento lento”</small></dd></div>
+<div><dt>Compactação</dt><dd>Trocar uma conversa longa por um resumo e continuar dele.<small>Evite: “apagar o histórico”</small></dd></div>
+<div><dt>Subagente</dt><dd>Agente com contexto próprio que resolve uma parte e devolve um resumo.<small>Evite: “thread”</small></dd></div>
+<div><dt>Cache de prompt</dt><dd>Reaproveitamento do começo do contexto já processado em outra chamada.<small>Evite: “memória”</small></dd></div>
+</dl>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--teal)"><i><svg viewBox="0 0 24 24"><path d="m9 11 3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></i>Teste</div>
+<div class="q"><p>1. Um assistente jurídico recebe 12 contratos parecidos e responde com a cláusula do contrato errado. Tudo cabe na janela. Qual é a melhor mudança?</p>
+<button>Usar um modelo com janela maior</button>
+<button data-ok>Identificar o contrato em questão e enviar só ele</button>
+<button>Repetir a pergunta no começo e no fim</button>
+<div class="why" hidden>Contratos parecidos são distratores. Espaço não era o problema, então uma janela maior não ajuda. Filtrar ataca a causa da confusão.</div></div>
+
+<div class="q"><p>2. Um agente de programação funciona bem por 20 minutos e depois repete consultas e esquece decisões. O que investigar primeiro?</p>
+<button data-ok>O que o contexto acumulou e o que foi removido dele</button>
+<button>A temperatura do modelo</button>
+<button>A velocidade da rede</button>
+<div class="why" hidden>Piorar com o tempo é um sinal típico do histórico que incha ou de um resumo que perdeu informação. Leia o contexto real de uma chamada tardia.</div></div>
+
+<div class="q"><p>3. Para economizar, o time remove um resultado antigo a cada volta. O custo <strong>sobe</strong>. Qual é a explicação mais provável?</p>
+<button>O modelo escreve mais quando tem menos contexto</button>
+<button>Remover resultados é cobrado à parte</button>
+<button data-ok>Cada remoção invalida o cache, e o contexto é processado de novo</button>
+<div class="why" hidden>O cache vale para um começo idêntico. Mudá-lo em toda volta impede o reaproveitamento. Remova em blocos grandes e espaçados.</div></div>
+
+<div class="q"><p>4. Um agente tem 45 ferramentas, entre elas <code>buscar_cliente</code>, <code>achar_cliente</code> e <code>consultar_cadastro</code>. Ele erra a escolha. O que fazer?</p>
+<button>Escrever no prompt quando usar cada uma das 45</button>
+<button data-ok>Juntar as que fazem a mesma coisa e oferecer menos</button>
+<button>Acrescentar uma ferramenta que escolhe ferramentas</button>
+<div class="why" hidden>Se uma pessoa não sabe qual usar, o modelo também não deve saber. Explicar todas aumenta ainda mais o contexto.</div></div>
+
+<div class="q"><p>5. Ao compactar uma conversa de viagem, o que é mais perigoso perder?</p>
+<button>A lista completa de voos já descartados</button>
+<button>As saudações do início</button>
+<button data-ok>“A cliente é alérgica a amendoim”, dito uma vez no começo</button>
+<div class="why" hidden>É uma restrição que afeta decisões futuras e não pode ser redescoberta consultando o sistema. Os voos podem ser buscados de novo.</div></div>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--sand)"><i><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></i>Fontes</div>
+<ul class="src">
+<li><a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">Anthropic, “Effective context engineering for AI agents”</a><span class="next">Leia a seguir</span><br>O texto de referência: o que entra, busca na hora, compactação e anotações. Em inglês.</li>
+<li><a href="https://research.trychroma.com/context-rot">Chroma, “Context Rot”</a><br>O estudo com 18 modelos e o efeito dos distratores.</li>
+<li><a href="https://arxiv.org/abs/2307.03172">Liu e coautores, “Lost in the Middle”</a><br>O artigo que mostrou a perda no meio do contexto.</li>
+<li><a href="https://platform.claude.com/docs/en/build-with-claude/context-editing">Anthropic, “Context editing”</a><br>As opções de limpeza usadas no código e o efeito no cache.</li>
+</ul>
+</section>
+
+</main>
+<script>
+document.querySelectorAll('.q').forEach(q=>{
+  const bs=q.querySelectorAll('button'),why=q.querySelector('.why');
+  why.setAttribute('role','status');
+  bs.forEach(b=>b.onclick=()=>{
+    bs.forEach(x=>{x.disabled=true;if('ok' in x.dataset)x.classList.add('ok')});
+    if(!('ok' in b.dataset))b.classList.add('no');
+    why.hidden=false;
+  });
+});
+</script>
+</body>
+</html>
