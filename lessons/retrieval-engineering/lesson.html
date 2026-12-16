@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Retrieval Engineering: entregar o trecho certo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Oxanium:wght@600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#FFFFFF;--subtle:#F5F7F9;
+  --ink:#1B2632;--body:#263444;--muted:#4A5D72;--faint:#677A8E;
+  --line:#E3E8ED;--line2:#CBD3DB;
+  --sand-bg:#FCFAF7;--sand-bd:#E6D5C1;--sand-ink:#5B4630;
+  --term:#5A4BD1;--term-bg:#ECEAFB;
+  --ok:#2F8A5B;--ok-bg:#E3F3EA;--no:#B83A31;--no-bg:#FBE6E3;
+  --blue:#3767A8;--amber:#B87A12;--purple:#5A4BD1;--green:#2F8A5B;--teal:#0E7C86;--sand:#8A6A3F;
+  --back:#C9A96E;
+  --sans:Onest,system-ui,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--body);font:400 16px/1.65 var(--sans)}
+main{max-width:760px;margin:0 auto;padding:48px 16px 80px}
+h1{font-weight:700;font-size:clamp(24px,3.4vw,30px);line-height:1.2;letter-spacing:-.03em;color:var(--ink);margin:0 0 8px;text-wrap:balance}
+.promise{font-size:17px;color:var(--muted);margin:0 0 28px}
+section{margin-top:52px}
+.sec{display:flex;align-items:center;gap:10px;margin:0 0 12px;font:600 12px/1 Oxanium,var(--sans);text-transform:uppercase;letter-spacing:.08em;color:var(--c)}
+.sec i{width:26px;height:26px;border-radius:4px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 12%,transparent)}
+.sec svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+h2{font-weight:600;font-size:20px;line-height:1.3;letter-spacing:-.03em;color:var(--ink);margin:0 0 12px;text-wrap:balance}
+h3{font-weight:600;font-size:16px;color:var(--ink);margin:28px 0 8px}
+p{margin:0 0 14px}
+a{color:var(--blue)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+code{font:400 .88em var(--mono);background:var(--subtle);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+pre{font-variant-ligatures:none;background:#0F161E;color:#D9DFE5;border-radius:4px;padding:16px;overflow-x:auto;font:400 13px/1.6 var(--mono);margin:0 0 14px}
+pre code{background:none;border:0;padding:0;font-size:inherit;color:inherit}
+.fig{margin:20px 0;overflow-x:auto}
+.fig svg{display:block;width:100%;min-width:600px;height:auto}
+svg text{font-family:var(--sans)}
+svg .m{font-family:var(--mono)}
+.panel{border:1px solid var(--line);border-radius:4px;padding:16px;margin:20px 0}
+.panel>b{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-weight:500;color:var(--ink);margin-bottom:10px}
+.panel>b span{font:500 14px var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.panel p{margin:0}
+.panel+.panel{margin-top:-8px}
+.lost{background:var(--no-bg);color:var(--no);border-radius:4px;padding:1px 3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chips span{font:400 14px/1 var(--mono);white-space:pre;padding:7px 8px;border-radius:4px;border:1px solid var(--line2);background:var(--subtle);color:var(--ink)}
+.chips.t span{border-color:color-mix(in srgb,var(--blue) 40%,transparent);background:color-mix(in srgb,var(--blue) 8%,transparent)}
+.key{background:var(--sand-bg);border:1px solid var(--sand-bd);border-radius:4px;padding:16px 18px;margin:24px 0}
+.key strong{display:block;font-weight:600;color:var(--sand-ink);margin-bottom:4px}
+.key p{margin:0}
+.tw{overflow-x:auto;margin:16px 0}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--muted);border-bottom-color:var(--line2)}
+td:first-child{font-weight:500;color:var(--ink)}
+dl{margin:0}
+dl div{padding:12px 0;border-bottom:1px solid var(--line)}
+dt{display:inline-block;font-weight:500;color:var(--term);background:var(--term-bg);border-radius:4px;padding:1px 8px}
+dd{margin:6px 0 0}
+dd small{display:block;font-size:14px;color:var(--faint)}
+.q{border:1px solid var(--line);border-radius:4px;padding:18px;margin:0 0 16px}
+.q>p{font-weight:500;color:var(--ink)}
+.q button{display:block;width:100%;text-align:left;font:500 15px/1.45 var(--sans);color:var(--body);background:var(--bg);border:1px solid var(--line2);border-radius:4px;padding:11px 14px;margin-top:8px;cursor:pointer}
+.q button:hover:enabled{background:var(--subtle)}
+.q button:disabled{cursor:default}
+.q button.ok{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+.q button.no{background:var(--no-bg);border-color:var(--no);color:var(--no)}
+.why{margin:14px 0 0}
+.src{list-style:none;padding:0;margin:0}
+.src li{padding:12px 0;border-bottom:1px solid var(--line)}
+.next{display:inline-block;font-size:13px;font-weight:500;color:var(--ok);background:var(--ok-bg);border-radius:4px;padding:1px 8px;margin-left:6px}
+.note{font-size:14px;color:var(--muted)}
+@media print{
+  main{max-width:none;padding:0}
+  .why{display:block!important}
+  .q,.panel,.fig,pre{break-inside:avoid}
+  pre{background:#fff;color:#1B2632;border:1px solid var(--line2);white-space:pre-wrap}
+  .q button[data-ok]{background:var(--ok-bg);border-color:var(--ok)}
+}
+</style>
+</head>
+<body>
+<main>
+<h1>Retrieval Engineering: entregar o trecho certo</h1>
+<p class="promise">Por que o modelo responde errado mesmo com a regra certa no seu documento, e as quatro decisões que fazem o trecho certo chegar até ele.</p>
+
+<div class="fig">
+<svg viewBox="0 0 728 214" role="img" aria-label="Mapa: a política da loja é cortada em trechos. A pergunta passa por busca semântica e por palavra-chave, as duas listas são fundidas, reordenadas e os melhores trechos vão para o LLM.">
+<defs><marker id="b" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="s" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--back)"/></marker><marker id="r" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--no)"/></marker></defs><rect x="132" y="10" width="470" height="194" rx="4" fill="var(--sand-bg)" stroke="var(--sand-bd)" stroke-width="1.5"/><text x="148" y="34" font-size="14" font-weight="600" text-anchor="start" fill="var(--sand-ink)">Recuperação</text>
+<rect x="266" y="42" width="144" height="152" rx="4" fill="none" stroke="var(--sand-bd)"/>
+<rect x="8" y="52" width="92" height="50" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="54" y="82" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Política</text>
+<rect x="8" y="134" width="92" height="50" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="54" y="164" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Pergunta</text>
+<rect x="148" y="52" width="92" height="50" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="194" y="82" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Trechos</text>
+<rect x="276" y="52" width="124" height="50" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="338" y="73" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Busca</text><text x="338" y="91" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">semântica</text>
+<rect x="276" y="134" width="124" height="50" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="338" y="155" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Busca por</text><text x="338" y="173" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">palavra-chave</text>
+<rect x="436" y="93" width="66" height="50" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="469" y="123" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Fusão</text>
+<rect x="526" y="93" width="64" height="50" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="558" y="123" font-size="14" font-weight="500" text-anchor="middle" fill="var(--ink)">Rerank</text>
+<rect x="650" y="93" width="70" height="50" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="685" y="123" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">LLM</text>
+<path d="M102 77H146" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)"/>
+<path d="M242 77H264" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)"/>
+<path d="M102 159H264" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)"/>
+<path d="M412 118H434" stroke="var(--back)" stroke-width="2" fill="none" marker-end="url(#s)"/>
+<path d="M504 118H524" stroke="var(--back)" stroke-width="2" fill="none" marker-end="url(#s)"/>
+<path d="M592 118H648" stroke="var(--back)" stroke-width="2" fill="none" marker-end="url(#s)"/>
+</svg>
+</div>
+
+<section>
+<div class="sec" style="--c:var(--blue)"><i><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></i>O cenário</div>
+<h2>A política de trocas da loja cresceu</h2>
+<p>O bot da Ana já encontra artigos pelo sentido, como na lição <a href="../embeddings-e-busca-semantica/lesson.html">Embeddings e busca semântica</a>. Agora ele precisa responder com base na política de trocas, um texto único com várias seções: prazo, condições, reembolso, liquidação, defeito e uma lista de erros do site, como <code>TR-204</code> e <code>TR-207</code>.</p>
+<p>Mandar o texto inteiro em toda pergunta funciona enquanto ele é pequeno. A Anthropic sugere exatamente isso para bases com menos de 200 mil tokens, cerca de 500 páginas. Ana está preparando a busca para quando houver milhares de páginas. Aqui o exemplo é curto, para você enxergar cada passo.</p>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--no)"><i><svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></i>O que quebra</div>
+<h2>A regra está no documento, mas o modelo recebe só metade</h2>
+<p>Ana corta o texto a cada 20 palavras e busca o pedaço mais próximo de <em>“Comprei na liquidação, consigo meu dinheiro de volta?”</em>:</p><div class="panel">
+<b>1º lugar <span>0,594</span></b>
+<p>de origem. No cartão, aparece na próxima fatura. Liquidação. Itens comprados na liquidação <strong>podem ser trocados</strong> por outro tamanho, mas</p>
+</div>
+<div class="panel">
+<b>2º lugar <span>0,573</span></b>
+<p><span class="lost">não dão direito a reembolso em dinheiro.</span> O valor vira crédito na loja. Defeito. Produto com defeito pode ser devolvido</p>
+</div>
+
+<p>O corte caiu logo depois do “mas”. Se só o primeiro pedaço chegar ao LLM, a parte que responde à pergunta fica de fora.</p>
+<p>Outro cliente escreve <em>“Deu erro TR-207, e agora?”</em>. Mesmo com cada erro em um trecho separado, a busca coloca os errados na frente:</p><div class="tw"><table>
+<tr><th>Posição</th><th>Trecho</th><th>Nota</th></tr>
+<tr><td>1º</td><td><span class="lost">Erro TR-204</span></td><td>0,606</td></tr>
+<tr><td>2º</td><td><span class="lost">Erro TR-270</span></td><td>0,601</td></tr>
+<tr><td>3º</td><td>Erro TR-207</td><td>0,531</td></tr>
+</table></div>
+
+<p>O bot diria que o prazo de troca acabou. Na verdade, só faltava corrigir o CEP.</p>
+<p class="note">Notas medidas para esta lição com o modelo paraphrase-multilingual-MiniLM-L12-v2.</p>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--amber)"><i><svg viewBox="0 0 24 24"><path d="M18 11a7 7 0 1 1-14 0a7 7 0 0 1 14 0M21 21l-4.3-4.3"/></svg></i>Por que quebra</div>
+<h2>O corte ignora o assunto, e o sentido ignora o código</h2>
+<p>São duas causas independentes:</p>
+<ul>
+<li><strong>Cortar por contagem separa frases que dependem uma da outra.</strong> “Não dão direito a reembolso”, sozinho, nem diz de quais itens está falando.</li>
+<li><strong>Embeddings medem assunto.</strong> TR-204, TR-207 e TR-270 são todos “erro na troca”, quase o mesmo assunto. O que importa ali são três algarismos exatos, e isso a busca por sentido pode não distinguir.</li>
+</ul>
+<p>Nenhum prompt conserta isso. Se o trecho certo não chega, o LLM responde com o que recebeu.</p>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--purple)"><i><svg viewBox="0 0 24 24"><path d="M20.6 13.4 12 22l-9-9V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01"/></svg></i>O nome técnico</div>
+<h2>RAG e a engenharia que vem antes da resposta</h2>
+<p><strong>RAG</strong> (<em>retrieval-augmented generation</em>, geração aumentada por recuperação) é buscar informação relevante e colocá-la no prompt antes de gerar a resposta. <strong>Retrieval engineering</strong> é o trabalho de fazer essa busca entregar o trecho certo. São quatro peças:</p>
+<ul>
+<li><strong>Chunking:</strong> cortar documentos em trechos, os <em>chunks</em>.</li>
+<li><strong>Busca semântica:</strong> achar trechos pelo sentido.</li>
+<li><strong>Busca híbrida:</strong> somar a ela uma busca por palavra-chave, geralmente o <strong>BM25</strong>.</li>
+<li><strong>Reranking:</strong> reler os finalistas com mais cuidado e reordená-los.</li>
+</ul><div class="key"><strong>A ideia central</strong><p>A resposta de um RAG não passa da qualidade do trecho recuperado. Quando ela sai errada, olhe primeiro o que foi buscado e só depois o prompt.</p></div>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--green)"><i><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4L15 12l-3-3z"/></svg></i>Como resolver</div>
+<h2>Uma correção por causa</h2>
+<h3>1. Contra a regra partida: corte onde o assunto muda</h3>
+<p>Ana passa a cortar por seção e repete o título no começo de cada trecho. A regra da liquidação fica inteira, em primeiro lugar, com 0,603:</p><div class="panel">
+<b>Trecho “Liquidação” <span>0,603</span></b>
+<p><strong>Liquidação:</strong> Itens comprados na liquidação podem ser trocados por outro tamanho, mas não dão direito a reembolso em dinheiro. O valor vira crédito na loja.</p>
+</div>
+
+<p>O título dá ao trecho o contexto que ele perderia fora do documento. A Anthropic levou essa ideia adiante: um LLM escreve um pequeno texto que situa cada trecho antes de indexá-lo. Nos testes dela, isso combinado ao BM25 reduziu as falhas de busca de 5,7% para 2,9%.</p>
+
+<h3>2. Contra o código ignorado: some a busca por palavra-chave</h3>
+<p>O <strong>BM25</strong> procura as palavras exatas e dá mais peso às raras. “TR-207” aparece em um trecho só, então pesa muito. Ele não entende sinônimos, que são o ponto forte da busca semântica, por isso as duas se completam.</p>
+<p>As notas delas têm escalas diferentes e não podem ser somadas. A saída é somar <strong>posições</strong>, com a fusão RRF: cada lista dá ao trecho <code>1 / (60 + posição)</code>.</p>
+
+<h3>3. Contra o quase certo: releia os finalistas</h3>
+<p>Veja o que cada etapa faz com “Deu erro TR-207, e agora?”:</p>
+<div class="fig">
+<svg viewBox="0 0 728 168" role="img" aria-label="Busca semântica: TR-207 em terceiro. BM25: em primeiro. Fusão: em segundo, por pouco. Reranking: em primeiro, com 0,920.">
+<text x="84" y="22" font-size="14" font-weight="500" text-anchor="middle" fill="var(--muted)">Semântica</text><rect x="2" y="36" width="164" height="34" rx="4" fill="var(--subtle)" stroke="var(--line2)"/><text x="14" y="58" font-size="14" font-weight="500" text-anchor="start" fill="var(--ink)">TR-204</text><text class="m" x="154" y="58" font-size="13" font-weight="400" text-anchor="end" fill="var(--muted)">0,606</text><rect x="2" y="78" width="164" height="34" rx="4" fill="var(--subtle)" stroke="var(--line2)"/><text x="14" y="100" font-size="14" font-weight="500" text-anchor="start" fill="var(--ink)">TR-270</text><text class="m" x="154" y="100" font-size="13" font-weight="400" text-anchor="end" fill="var(--muted)">0,601</text><rect x="2" y="120" width="164" height="34" rx="4" fill="var(--ok-bg)" stroke="var(--ok)"/><text x="14" y="142" font-size="14" font-weight="500" text-anchor="start" fill="var(--ok)">TR-207</text><text class="m" x="154" y="142" font-size="13" font-weight="400" text-anchor="end" fill="var(--ok)">0,531</text>
+<text x="270" y="22" font-size="14" font-weight="500" text-anchor="middle" fill="var(--muted)">BM25</text><rect x="188" y="36" width="164" height="34" rx="4" fill="var(--ok-bg)" stroke="var(--ok)"/><text x="200" y="58" font-size="14" font-weight="500" text-anchor="start" fill="var(--ok)">TR-207</text><text class="m" x="340" y="58" font-size="13" font-weight="400" text-anchor="end" fill="var(--ok)">2,94</text><rect x="188" y="78" width="164" height="34" rx="4" fill="var(--subtle)" stroke="var(--line2)"/><text x="200" y="100" font-size="14" font-weight="500" text-anchor="start" fill="var(--ink)">TR-204</text><text class="m" x="340" y="100" font-size="13" font-weight="400" text-anchor="end" fill="var(--muted)">0,99</text><rect x="188" y="120" width="164" height="34" rx="4" fill="var(--subtle)" stroke="var(--line2)"/><text x="200" y="142" font-size="14" font-weight="500" text-anchor="start" fill="var(--ink)">TR-240</text><text class="m" x="340" y="142" font-size="13" font-weight="400" text-anchor="end" fill="var(--muted)">0,93</text>
+<text x="456" y="22" font-size="14" font-weight="500" text-anchor="middle" fill="var(--muted)">Fusão</text><rect x="374" y="36" width="164" height="34" rx="4" fill="var(--subtle)" stroke="var(--line2)"/><text x="386" y="58" font-size="14" font-weight="500" text-anchor="start" fill="var(--ink)">TR-204</text><text class="m" x="526" y="58" font-size="13" font-weight="400" text-anchor="end" fill="var(--muted)">0,0325</text><rect x="374" y="78" width="164" height="34" rx="4" fill="var(--ok-bg)" stroke="var(--ok)"/><text x="386" y="100" font-size="14" font-weight="500" text-anchor="start" fill="var(--ok)">TR-207</text><text class="m" x="526" y="100" font-size="13" font-weight="400" text-anchor="end" fill="var(--ok)">0,0323</text><rect x="374" y="120" width="164" height="34" rx="4" fill="var(--subtle)" stroke="var(--line2)"/><text x="386" y="142" font-size="14" font-weight="500" text-anchor="start" fill="var(--ink)">TR-270</text><text class="m" x="526" y="142" font-size="13" font-weight="400" text-anchor="end" fill="var(--muted)">0,0318</text>
+<text x="642" y="22" font-size="14" font-weight="500" text-anchor="middle" fill="var(--muted)">Reranking</text><rect x="560" y="36" width="164" height="34" rx="4" fill="var(--ok-bg)" stroke="var(--ok)"/><text x="572" y="58" font-size="14" font-weight="500" text-anchor="start" fill="var(--ok)">TR-207</text><text class="m" x="712" y="58" font-size="13" font-weight="400" text-anchor="end" fill="var(--ok)">0,920</text><rect x="560" y="78" width="164" height="34" rx="4" fill="var(--subtle)" stroke="var(--line2)"/><text x="572" y="100" font-size="14" font-weight="500" text-anchor="start" fill="var(--ink)">Defeito</text><text class="m" x="712" y="100" font-size="13" font-weight="400" text-anchor="end" fill="var(--muted)">0,030</text><rect x="560" y="120" width="164" height="34" rx="4" fill="var(--subtle)" stroke="var(--line2)"/><text x="572" y="142" font-size="14" font-weight="500" text-anchor="start" fill="var(--ink)">Condições</text><text class="m" x="712" y="142" font-size="13" font-weight="400" text-anchor="end" fill="var(--muted)">0,005</text>
+</svg>
+</div>
+
+<p>A fusão melhorou, mas o TR-204 ainda vence por pouco, porque foi bem nas duas listas. O <strong>reranker</strong> resolve: ele lê a pergunta e o trecho <strong>juntos</strong>, em vez de comparar dois vetores prontos.</p>
+<p>Essa leitura é mais precisa e muito mais lenta, pois se repete para cada par. Por isso ele só recebe os finalistas, por exemplo os 100 melhores, e nunca a base inteira.</p><pre><code>def recuperar(pergunta, k=3):
+    por_sentido = busca_semantica(pergunta, top=100)
+    por_palavra = busca_bm25(pergunta, top=100)
+
+    pontos = {}
+    for lista in (por_sentido, por_palavra):
+        for posicao, trecho in enumerate(lista, start=1):
+            pontos[trecho] = pontos.get(trecho, 0) + 1 / (60 + posicao)
+
+    finalistas = sorted(pontos, key=pontos.get, reverse=True)[:100]
+    return reranker.ordenar(pergunta, finalistas)[:k]</code></pre>
+
+<h3>4. Contra o “parece melhor”: meça a busca separada da resposta</h3>
+<p>Ana escreveu 10 perguntas e anotou o trecho certo de cada uma. Quantas vezes ele ficou em <strong>primeiro lugar</strong>?</p>
+<div class="fig">
+<svg viewBox="0 0 728 172" role="img" aria-label="Acertos em primeiro lugar, de 10: semântica 6, BM25 7, fusão 7, reranking 8.">
+<text x="8" y="29" font-size="14" font-weight="400" text-anchor="start" fill="var(--ink)">Semântica</text><rect x="120" y="14" width="312" height="20" rx="2" fill="var(--blue)" opacity="0.45"/><text class="m" x="444" y="29" font-size="14" font-weight="400" text-anchor="start" fill="var(--body)">6 de 10</text>
+<text x="8" y="69" font-size="14" font-weight="400" text-anchor="start" fill="var(--ink)">BM25</text><rect x="120" y="54" width="364" height="20" rx="2" fill="var(--blue)" opacity="0.45"/><text class="m" x="496" y="69" font-size="14" font-weight="400" text-anchor="start" fill="var(--body)">7 de 10</text>
+<text x="8" y="109" font-size="14" font-weight="400" text-anchor="start" fill="var(--ink)">Fusão</text><rect x="120" y="94" width="364" height="20" rx="2" fill="var(--blue)" opacity="0.45"/><text class="m" x="496" y="109" font-size="14" font-weight="400" text-anchor="start" fill="var(--body)">7 de 10</text>
+<text x="8" y="149" font-size="14" font-weight="400" text-anchor="start" fill="var(--ink)">Reranking</text><rect x="120" y="134" width="416" height="20" rx="2" fill="var(--blue)" opacity="1"/><text class="m" x="548" y="149" font-size="14" font-weight="400" text-anchor="start" fill="var(--body)">8 de 10</text>
+</svg>
+</div>
+
+<p class="note">Medição desta lição com 9 trechos e o reranker bge-reranker-base, aplicado a todos eles. Dez perguntas mostram o método, mas são poucas para escolher uma técnica.</p>
+<p>Um caso falhou em todas: <em>“A sola descolou depois de dois meses, tenho direito a troca?”</em>. O trecho certo é Defeito, e o reranking o deixou em 2º, atrás de Prazo. Mandar os 3 primeiros ao LLM, em vez de só um, já o incluiria. Mas há um limite: trechos demais distraem o modelo.</p><div class="tw"><table>
+<tr><th>Problema</th><th>Correção</th><th>O que ainda sobra</th></tr>
+<tr><td>Regra partida</td><td>Cortar por seção, com o título</td><td>Regras que dependem de duas seções</td></tr>
+<tr><td>Código exato</td><td>BM25 junto da busca semântica</td><td>O trecho errado ainda pode vencer por pouco</td></tr>
+<tr><td>Quase certo</td><td>Reranking dos finalistas</td><td>Mais tempo e custo por pergunta</td></tr>
+<tr><td>Não saber se melhorou</td><td>Perguntas com o trecho certo anotado</td><td>A lista precisa crescer com casos reais</td></tr>
+</table></div>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--purple)"><i><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></i>Termos</div>
+<dl>
+<div><dt>RAG</dt><dd>Buscar informação e colocá-la no prompt antes de gerar a resposta.<small>Evite: “treinar a IA com meus documentos”</small></dd></div>
+<div><dt>Chunk</dt><dd>Um trecho de documento, indexado e recuperado como unidade.<small>Evite: “página”</small></dd></div>
+<div><dt>Chunking</dt><dd>A divisão de documentos em trechos.<small>Evite: “quebrar o texto”</small></dd></div>
+<div><dt>BM25</dt><dd>Função que pontua textos pelas palavras exatas da busca, com mais peso para as raras.<small>Evite: “busca antiga”</small></dd></div>
+<div><dt>Busca híbrida</dt><dd>A combinação de busca semântica e por palavra-chave.<small>Evite: “busca dupla”</small></dd></div>
+<div><dt>RRF</dt><dd>Fusão de listas que soma 1 / (60 + posição) em vez das notas.<small>Evite: “média das notas”</small></dd></div>
+<div><dt>Reranker</dt><dd>Modelo que lê pergunta e trecho juntos e dá uma nota de relevância.<small>Evite: “segunda busca”</small></dd></div>
+<div><dt>Recall@k</dt><dd>A fração dos trechos certos que aparece entre os k primeiros.<small>Evite: “precisão”</small></dd></div>
+</dl>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--teal)"><i><svg viewBox="0 0 24 24"><path d="m9 11 3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></i>Teste</div>
+<div class="q"><p>1. O bot de uma seguradora erra a resposta. No log, você vê que o trecho com a cláusula certa não estava entre os enviados ao LLM. Onde mexer?</p>
+<button>No prompt, pedindo mais atenção</button>
+<button data-ok>Na busca: corte, índice ou ordenação</button>
+<button>No LLM, trocando por um maior</button>
+<div class="why" hidden>O LLM nunca viu a cláusula. Prompt e modelo só ajudam quando o trecho certo chega e é mal usado.</div></div>
+
+<div class="q"><p>2. Técnicos buscam peças por códigos como <code>MX-4410-B</code>, e a busca semântica traz peças parecidas. O que tende a ajudar mais?</p>
+<button data-ok>Acrescentar BM25 à busca</button>
+<button>Usar trechos maiores</button>
+<button>Aumentar a quantidade de dimensões dos embeddings</button>
+<div class="why" hidden>Códigos exigem correspondência exata, o ponto forte do BM25. Para os embeddings, <code>MX-4410-B</code> e <code>MX-4401-B</code> podem parecer quase o mesmo assunto.</div></div>
+
+<div class="q"><p>3. Um colega propõe passar os 2 milhões de trechos pelo reranker, já que ele acerta mais. Qual é o problema?</p>
+<button>O reranker só funciona em inglês</button>
+<button>Nenhum, é a opção mais precisa</button>
+<button data-ok>Ele precisa ler cada par de pergunta e trecho, o que levaria tempo demais</button>
+<div class="why" hidden>Os embeddings dos trechos ficam prontos antes. A nota do reranker depende da pergunta, então não dá para calculá-la com antecedência. Ele entra depois que a busca rápida reduz os candidatos.</div></div>
+
+<div class="q"><p>4. Um contrato diz na seção 2: “Fornecedor é a empresa Delta”. A seção 9 diz: “O Fornecedor paga multa de 2%”. A busca por “multa da Delta” não acha a seção 9. O que resolve a causa?</p>
+<button>Cortar em trechos menores</button>
+<button data-ok>Incluir em cada trecho o contexto do documento, como quem é o Fornecedor</button>
+<button>Baixar a nota mínima</button>
+<div class="why" hidden>O trecho perdeu a informação que o liga à pergunta. É o caso que a recuperação contextual ataca. Trechos menores pioram, e baixar a nota mínima só traz mais ruído.</div></div>
+
+<div class="q"><p>5. Sua base tem 40 páginas e recebe poucas perguntas por dia. O que fazer primeiro?</p>
+<button>Montar o pipeline completo com reranking</button>
+<button>Contratar um banco vetorial</button>
+<button data-ok>Mandar o documento inteiro no prompt e medir</button>
+<div class="why" hidden>Quarenta páginas ficam bem abaixo dos 200 mil tokens. Sem busca, não há trecho errado. Acrescente as peças quando a base crescer ou quando a medição mostrar necessidade.</div></div>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--sand)"><i><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></i>Fontes</div>
+<ul class="src">
+<li><a href="https://www.anthropic.com/engineering/contextual-retrieval">Anthropic, “Contextual Retrieval”</a><span class="next">Leia a seguir</span><br>Explica RAG, BM25 e reranking, com números para cada etapa. Em inglês.</li>
+<li><a href="https://sbert.net/examples/sentence_transformer/applications/retrieve_rerank/README.html">Sentence Transformers, “Retrieve &amp; Re-Rank”</a><br>Como combinar busca rápida e releitura, com código.</li>
+<li><a href="https://www.elastic.co/docs/reference/elasticsearch/rest-apis/reciprocal-rank-fusion">Elastic, “Reciprocal rank fusion”</a><br>A fórmula da fusão e a constante 60.</li>
+<li><a href="https://arxiv.org/abs/2005.11401">Lewis e coautores, “Retrieval-Augmented Generation”</a><br>O artigo de 2020 que apresentou o RAG.</li>
+</ul>
+</section>
+
+</main>
+<script>
+document.querySelectorAll('.q').forEach(q=>{
+  const bs=q.querySelectorAll('button'),why=q.querySelector('.why');
+  why.setAttribute('role','status');
+  bs.forEach(b=>b.onclick=()=>{
+    bs.forEach(x=>{x.disabled=true;if('ok' in x.dataset)x.classList.add('ok')});
+    if(!('ok' in b.dataset))b.classList.add('no');
+    why.hidden=false;
+  });
+});
+</script>
+</body>
+</html>
