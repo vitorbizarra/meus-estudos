@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Embeddings e busca semântica</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Oxanium:wght@600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#FFFFFF;--subtle:#F5F7F9;
+  --ink:#1B2632;--body:#263444;--muted:#4A5D72;--faint:#677A8E;
+  --line:#E3E8ED;--line2:#CBD3DB;
+  --sand-bg:#FCFAF7;--sand-bd:#E6D5C1;--sand-ink:#5B4630;
+  --term:#5A4BD1;--term-bg:#ECEAFB;
+  --ok:#2F8A5B;--ok-bg:#E3F3EA;--no:#B83A31;--no-bg:#FBE6E3;
+  --blue:#3767A8;--amber:#B87A12;--purple:#5A4BD1;--green:#2F8A5B;--teal:#0E7C86;--sand:#8A6A3F;
+  --back:#C9A96E;
+  --sans:Onest,system-ui,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--body);font:400 16px/1.65 var(--sans)}
+main{max-width:760px;margin:0 auto;padding:48px 16px 80px}
+h1{font-weight:700;font-size:clamp(24px,3.4vw,30px);line-height:1.2;letter-spacing:-.03em;color:var(--ink);margin:0 0 8px;text-wrap:balance}
+.promise{font-size:17px;color:var(--muted);margin:0 0 28px}
+section{margin-top:52px}
+.sec{display:flex;align-items:center;gap:10px;margin:0 0 12px;font:600 12px/1 Oxanium,var(--sans);text-transform:uppercase;letter-spacing:.08em;color:var(--c)}
+.sec i{width:26px;height:26px;border-radius:4px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 12%,transparent)}
+.sec svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+h2{font-weight:600;font-size:20px;line-height:1.3;letter-spacing:-.03em;color:var(--ink);margin:0 0 12px;text-wrap:balance}
+h3{font-weight:600;font-size:16px;color:var(--ink);margin:28px 0 8px}
+p{margin:0 0 14px}
+a{color:var(--blue)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+code{font:400 .88em var(--mono);background:var(--subtle);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+pre{font-variant-ligatures:none;background:#0F161E;color:#D9DFE5;border-radius:4px;padding:16px;overflow-x:auto;font:400 13px/1.6 var(--mono);margin:0 0 14px}
+pre code{background:none;border:0;padding:0;font-size:inherit;color:inherit}
+.fig{margin:20px 0;overflow-x:auto}
+.fig svg{display:block;width:100%;min-width:600px;height:auto}
+svg text{font-family:var(--sans)}
+svg .m{font-family:var(--mono)}
+.panel{border:1px solid var(--line);border-radius:4px;padding:16px;margin:20px 0}
+.panel>b{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-weight:500;color:var(--ink);margin-bottom:10px}
+.panel>b span{font:500 14px var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.panel p{margin:0}
+.panel+.panel{margin-top:-8px}
+.lost{background:var(--no-bg);color:var(--no);border-radius:4px;padding:1px 3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chips span{font:400 14px/1 var(--mono);white-space:pre;padding:7px 8px;border-radius:4px;border:1px solid var(--line2);background:var(--subtle);color:var(--ink)}
+.chips.t span{border-color:color-mix(in srgb,var(--blue) 40%,transparent);background:color-mix(in srgb,var(--blue) 8%,transparent)}
+.key{background:var(--sand-bg);border:1px solid var(--sand-bd);border-radius:4px;padding:16px 18px;margin:24px 0}
+.key strong{display:block;font-weight:600;color:var(--sand-ink);margin-bottom:4px}
+.key p{margin:0}
+.tw{overflow-x:auto;margin:16px 0}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--muted);border-bottom-color:var(--line2)}
+td:first-child{font-weight:500;color:var(--ink)}
+dl{margin:0}
+dl div{padding:12px 0;border-bottom:1px solid var(--line)}
+dt{display:inline-block;font-weight:500;color:var(--term);background:var(--term-bg);border-radius:4px;padding:1px 8px}
+dd{margin:6px 0 0}
+dd small{display:block;font-size:14px;color:var(--faint)}
+.q{border:1px solid var(--line);border-radius:4px;padding:18px;margin:0 0 16px}
+.q>p{font-weight:500;color:var(--ink)}
+.q button{display:block;width:100%;text-align:left;font:500 15px/1.45 var(--sans);color:var(--body);background:var(--bg);border:1px solid var(--line2);border-radius:4px;padding:11px 14px;margin-top:8px;cursor:pointer}
+.q button:hover:enabled{background:var(--subtle)}
+.q button:disabled{cursor:default}
+.q button.ok{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+.q button.no{background:var(--no-bg);border-color:var(--no);color:var(--no)}
+.why{margin:14px 0 0}
+.src{list-style:none;padding:0;margin:0}
+.src li{padding:12px 0;border-bottom:1px solid var(--line)}
+.next{display:inline-block;font-size:13px;font-weight:500;color:var(--ok);background:var(--ok-bg);border-radius:4px;padding:1px 8px;margin-left:6px}
+.note{font-size:14px;color:var(--muted)}
+@media print{
+  main{max-width:none;padding:0}
+  .why{display:block!important}
+  .q,.panel,.fig,pre{break-inside:avoid}
+  pre{background:#fff;color:#1B2632;border:1px solid var(--line2);white-space:pre-wrap}
+  .q button[data-ok]{background:var(--ok-bg);border-color:var(--ok)}
+}
+</style>
+</head>
+<body>
+<main>
+<h1>Embeddings e busca semântica</h1>
+<p class="promise">Como encontrar o artigo certo quando a pergunta e a resposta não têm nenhuma palavra-chave em comum, e quando essa busca erra.</p>
+
+<div class="fig">
+<svg viewBox="0 0 728 214" role="img" aria-label="Mapa: os artigos da ajuda e a pergunta do cliente passam pelo modelo de embeddings e viram vetores. O índice encontra o artigo mais próximo e o entrega ao LLM, que responde ao cliente.">
+  <defs>
+    <marker id="b" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker>
+    <marker id="s" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--back)"/></marker>
+  </defs>
+  <rect x="168" y="8" width="384" height="162" rx="4" fill="var(--sand-bg)" stroke="var(--sand-bd)" stroke-width="1.5"/>
+  <text x="184" y="32" font-size="14" font-weight="600" fill="var(--sand-ink)">Busca semântica</text>
+  <g fill="var(--bg)" stroke="var(--line2)">
+    <rect x="8" y="44" width="116" height="46" rx="4"/><rect x="8" y="108" width="116" height="46" rx="4"/>
+    <rect x="184" y="44" width="136" height="110" rx="4"/><rect x="404" y="72" width="132" height="54" rx="4"/>
+    <rect x="620" y="72" width="100" height="54" rx="4"/>
+  </g>
+  <g font-size="15" font-weight="500" fill="var(--ink)" text-anchor="middle">
+    <text x="66" y="72">Artigos</text><text x="66" y="136">Cliente</text>
+    <text x="252" y="95">Modelo de</text><text x="252" y="115">embeddings</text>
+    <text x="470" y="104">Índice</text><text x="670" y="104">LLM</text>
+  </g>
+  <g stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)">
+    <path d="M126 67H182"/><path d="M126 131H182"/><path d="M322 99H402"/><path d="M538 99H618"/>
+  </g>
+  <path d="M670 128V196H66V156" stroke="var(--back)" stroke-width="2" fill="none" marker-end="url(#s)"/>
+  <g font-size="13" text-anchor="middle"><text x="361" y="89" fill="var(--blue)">vetores</text><text x="585" y="89" fill="var(--blue)">artigo</text></g>
+  <rect x="322" y="184" width="84" height="22" fill="var(--bg)"/><text x="364" y="201" font-size="13" text-anchor="middle" fill="var(--sand)">resposta</text>
+</svg>
+</div>
+
+<section>
+<div class="sec" style="--c:var(--blue)"><i><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></i>O cenário</div>
+<h2>O bot da Ana agora precisa consultar a central de ajuda</h2>
+<p>O modelo não conhece as regras da loja. Então, a cada pergunta, o app procura o artigo certo e o entrega ao LLM junto com a pergunta. São cinco artigos:</p>
+<ul>
+<li><strong>Senha:</strong> Esqueci minha senha: clique em “recuperar acesso” e siga o link enviado por e-mail.</li>
+<li><strong>Pagamento:</strong> Formas de pagamento: aceitamos cartão, Pix e boleto.</li>
+<li><strong>Troca:</strong> Troca de tamanho: se o produto não serviu, solicite a substituição em até 30 dias.</li>
+<li><strong>Lavagem:</strong> Como lavar seu tênis: use escova macia e sabão neutro. Não coloque na máquina.</li>
+<li><strong>Entrega:</strong> Prazo de entrega: o pedido chega em até 5 dias úteis após a confirmação.</li>
+</ul>
+<p>Ana começa pelo mais simples: buscar artigos que tenham as mesmas palavras da pergunta, ignorando as muito comuns, como “na” e “minha”.</p>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--no)"><i><svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></i>O que quebra</div>
+<h2>O artigo existe, mas a busca não encontra</h2>
+<div class="tw"><table>
+<tr><th>O cliente escreve</th><th>Palavra em comum</th><th>Artigo encontrado</th></tr>
+<tr><td>Não consigo entrar na minha conta</td><td>nenhuma</td><td><span class="lost">nenhum</span></td></tr>
+<tr><td>Dá para pagar parcelado?</td><td>nenhuma</td><td><span class="lost">nenhum</span></td></tr>
+<tr><td>Meu tênis ficou apertado, o que eu faço?</td><td>“tênis”</td><td><span class="lost">Lavagem</span></td></tr>
+</table></div>
+<p>No primeiro caso, o artigo Senha resolveria o problema, mas o LLM nunca chega a vê-lo. No terceiro é pior: ele recebe instruções de lavagem para responder a quem quer trocar o tamanho.</p>
+<p>Ana tenta uma lista de sinônimos: <em>entrar</em> = <em>acesso</em>, <em>pagar</em> = <em>pagamento</em>. No dia seguinte alguém escreve “não tô conseguindo logar”. A lista nunca termina.</p>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--amber)"><i><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></i>Por que quebra</div>
+<h2>A busca compara letras, e o cliente fala de um problema</h2>
+<p>Para essa busca, “pagar” e “pagamento” são só sequências diferentes de letras. Nada diz que têm a ver uma com a outra.</p>
+<div class="panel">
+<b>Pergunta</b>
+<div class="chips"><span>não</span><span>consigo</span><span>entrar</span><span>na</span><span>minha</span><span>conta</span></div>
+</div>
+<div class="panel">
+<b>Artigo Senha</b>
+<div class="chips"><span>esqueci</span><span>minha</span><span>senha</span><span>clique</span><span>em</span><span>recuperar</span><span>acesso</span><span>…</span></div>
+</div>
+<p>Quem lê percebe na hora que os dois tratam do mesmo assunto. Só “minha” se repete, e ela aparece em qualquer tema. Falta uma forma de o computador medir <strong>proximidade de assunto</strong>, e computadores medem bem uma coisa: números.</p>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--purple)"><i><svg viewBox="0 0 24 24"><path d="M20.6 13.4 12 22l-9-9V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><path d="M7.5 7.5h.01"/></svg></i>O nome técnico</div>
+<h2>Um texto vira uma lista de números: o embedding</h2>
+<p>Um <strong>modelo de embeddings</strong> lê um texto e devolve um <strong>vetor</strong>, uma lista de números de tamanho fixo. Esse vetor é o <strong>embedding</strong> do texto. No modelo usado aqui são sempre 384 números, seja o texto uma palavra ou um parágrafo:</p>
+<pre><code>"Não consigo entrar na minha conta"  →  [0.030, -0.042, 0.022, ... ]  # 384 números</code></pre>
+<p>Nenhum desses números, sozinho, quer dizer algo como “assunto: login”. O que importa é a comparação. O modelo foi treinado com pares de textos para que sentidos parecidos gerem vetores que apontam para <strong>direções parecidas</strong>.</p>
+<p>Para comparar dois vetores, usa-se a <strong>similaridade de cosseno</strong>: quanto menor o ângulo entre eles, maior a nota, até o máximo de 1. <strong>Busca semântica</strong> é ordenar os artigos por essa nota:</p>
+
+<div class="fig">
+<svg viewBox="0 0 728 262" role="img" aria-label="À esquerda, o vetor do artigo Senha forma 64 graus com o da pergunta, e o de Entrega forma 87 graus. À direita, as notas: Senha 0,443; Pagamento 0,214; Troca 0,147; Lavagem 0,111; Entrega 0,060.">
+  <path d="M86 230A26 26 0 0 0 71.5 206.6" fill="none" stroke="var(--blue)" stroke-width="1.5"/>
+  <g stroke-width="2" fill="none"><path d="M60 230H258" stroke="var(--blue)" marker-end="url(#b)"/><path d="M60 230L148 52" stroke="var(--blue)" marker-end="url(#b)"/><path d="M60 230L71.5 32" stroke="var(--line2)"/></g>
+  <circle cx="71.5" cy="32" r="4" fill="var(--faint)"/>
+  <g font-size="14" fill="var(--ink)"><text x="252" y="252" text-anchor="end" font-weight="500">Pergunta</text><text x="160" y="56" font-weight="500">Senha</text><text x="60" y="18" fill="var(--muted)">Entrega</text></g>
+  <g font-size="13"><text class="m" x="92" y="212" fill="var(--blue)">64°</text><text class="m" x="124" y="18" fill="var(--muted)">87°</text></g>
+  <g font-size="14" fill="var(--ink)"><text x="340" y="69">Senha</text><text x="340" y="109">Pagamento</text><text x="340" y="149">Troca</text><text x="340" y="189">Lavagem</text><text x="340" y="229">Entrega</text></g>
+  <g fill="var(--blue)"><rect x="430" y="54" width="222" height="20" rx="2"/><rect x="430" y="94" width="107" height="20" rx="2" opacity=".45"/><rect x="430" y="134" width="74" height="20" rx="2" opacity=".45"/><rect x="430" y="174" width="56" height="20" rx="2" opacity=".45"/><rect x="430" y="214" width="30" height="20" rx="2" opacity=".45"/></g>
+  <g font-size="14" fill="var(--body)"><text class="m" x="662" y="69">0,443</text><text class="m" x="547" y="109">0,214</text><text class="m" x="514" y="149">0,147</text><text class="m" x="496" y="189">0,111</text><text class="m" x="470" y="229">0,060</text></g>
+  <text x="340" y="30" font-size="14" font-weight="500" fill="var(--muted)">Similaridade com a pergunta</text>
+</svg>
+</div>
+<p class="note">Notas medidas para esta lição com o modelo aberto paraphrase-multilingual-MiniLM-L12-v2. Cada ângulo desenhado é o real entre a pergunta e aquele artigo.</p>
+<div class="key"><strong>A ideia central</strong><p>O embedding transforma sentido em posição. Procurar um texto parecido vira procurar o vetor mais próximo, sem depender das palavras usadas.</p></div>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--green)"><i><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4L15 12l-3-3z"/></svg></i>Como resolver</div>
+<h2>Do artigo perdido a uma busca que dá para confiar</h2>
+
+<h3>1. Contra a diferença de palavras: compare embeddings</h3>
+<p>Com os mesmos cinco artigos e nenhuma lista de sinônimos:</p>
+<div class="tw"><table>
+<tr><th>O cliente escreve</th><th>1º lugar</th><th>2º lugar</th></tr>
+<tr><td>Não consigo entrar na minha conta</td><td>Senha, 0,443</td><td>Pagamento, 0,214</td></tr>
+<tr><td>Dá para pagar parcelado?</td><td>Pagamento, 0,603</td><td>Entrega, 0,385</td></tr>
+<tr><td>Meu tênis ficou apertado, o que eu faço?</td><td><span class="lost">Lavagem, 0,325</span></td><td>Troca, 0,151</td></tr>
+</table></div>
+<p>Dois dos três casos estão resolvidos. O terceiro continua errado, e voltamos a ele na correção 4.</p>
+
+<h3>2. Contra a lentidão: calcule os artigos uma vez só</h3>
+<p>O embedding de um artigo não depende da pergunta. Por isso, você calcula todos antes e guarda no <strong>índice</strong>. Quando a pergunta chega, só ela passa pelo modelo, e o resto é comparar números.</p>
+<p>A diferença é enorme. No artigo que apresentou o Sentence-BERT, achar o par mais parecido entre 10 mil frases levava cerca de 65 horas com um modelo que precisa ler as frases de duas em duas. Com embeddings, caiu para uns 5 segundos.</p>
+<pre><code>from sentence_transformers import SentenceTransformer
+
+modelo = SentenceTransformer("paraphrase-multilingual-MiniLM-L12-v2")
+
+indice = modelo.encode_document(artigos)      # uma vez, ao publicar os artigos
+
+vetor = modelo.encode_query(pergunta)         # a cada pergunta
+notas = modelo.similarity(vetor, indice)[0]
+melhor = artigos[int(notas.argmax())]</code></pre>
+<p>Pergunta e artigos precisam passar pelo <strong>mesmo modelo</strong>, porque os vetores só são comparáveis dentro do mesmo espaço. Se trocar de modelo, recalcule o índice inteiro. E não é preciso começar com um banco vetorial: a documentação da biblioteca considera a comparação direta viável até cerca de 1 milhão de textos.</p>
+
+<h3>3. Contra a resposta inventada: aceite “não encontrei”</h3>
+<p>A busca semântica sempre tem um primeiro lugar, mesmo quando nada serve. Para <em>“vocês vendem bicicleta?”</em>, ela devolve Pagamento, com 0,188. Defina uma <strong>nota mínima</strong> e, abaixo dela, diga que não encontrou.</p>
+<p>Não copie a nota mínima de outro projeto, porque a escala muda com o modelo. No multilingual-e5-small, a mesma pergunta da bicicleta dá 0,822, e isso é esperado: as notas dele ficam entre 0,7 e 1,0. Lá, o que vale é a ordem.</p>
+
+<h3>4. Contra o artigo errado: meça e melhore o texto</h3>
+<p>No caso do tênis, só Lavagem cita “tênis”, e o artigo Troca fala apenas em “produto”. É uma causa provável do erro. Ana o reescreve com o jeito de falar dos clientes:</p>
+<div class="panel">
+<b>Antes <span>0,151</span></b>
+<p>Troca de tamanho: se o produto não serviu, solicite a substituição em até 30 dias.</p>
+</div>
+<div class="panel">
+<b>Depois <span>0,598</span></b>
+<p>Troca de tamanho: se o tênis ou a roupa ficou apertado, largo ou não serviu, solicite a substituição em até 30 dias.</p>
+</div>
+<p>Troca passa Lavagem, que continua com 0,325. Mas no multilingual-e5-small o texto novo ainda fica em segundo lugar. Nenhum ajuste vale para todo modelo.</p>
+<p>Por isso, monte uma lista de <strong>perguntas reais com o artigo certo de cada uma</strong> e rode a cada mudança de texto, modelo ou nota mínima. Sem ela, você conserta um caso sem ver que quebrou outro.</p>
+
+<div class="tw"><table>
+<tr><th>Problema</th><th>Correção</th><th>O que ainda sobra</th></tr>
+<tr><td>Palavras diferentes</td><td>Comparar embeddings</td><td>O artigo mais próximo pode não ser o certo</td></tr>
+<tr><td>Lentidão</td><td>Calcular o índice antes</td><td>Recalcular quando o artigo ou o modelo muda</td></tr>
+<tr><td>Nada serve</td><td>Nota mínima medida no seu modelo</td><td>Um artigo errado pode passar da nota</td></tr>
+<tr><td>Artigo errado</td><td>Lista de perguntas de teste e textos melhores</td><td>Casos difíceis, tema de busca híbrida e reranking</td></tr>
+<tr><td>Artigo longo</td><td>Ainda nenhuma</td><td>Este modelo lê só 128 tokens, tema da lição sobre chunking</td></tr>
+</table></div>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--purple)"><i><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></i>Termos</div>
+<dl>
+<div><dt>Busca por palavra-chave</dt><dd>A busca que encontra textos com as mesmas palavras da pergunta.<small>Evite: “busca normal”</small></dd></div>
+<div><dt>Vetor</dt><dd>Uma lista ordenada de números, que pode ser vista como uma seta com direção.<small>Evite: “array”</small></dd></div>
+<div><dt>Embedding</dt><dd>O vetor que representa o sentido de um texto.<small>Evite: “hash”, “código do texto”</small></dd></div>
+<div><dt>Modelo de embeddings</dt><dd>O modelo que recebe um texto e devolve o embedding dele.<small>Evite: “LLM”</small></dd></div>
+<div><dt>Dimensão</dt><dd>A quantidade de números em cada vetor.<small>Evite: “tamanho do texto”</small></dd></div>
+<div><dt>Similaridade de cosseno</dt><dd>A nota que mede o quanto dois vetores apontam para a mesma direção.<small>Evite: “porcentagem de certeza”</small></dd></div>
+<div><dt>Busca semântica</dt><dd>A busca que ordena textos pela proximidade de sentido com a pergunta.<small>Evite: “busca inteligente”</small></dd></div>
+<div><dt>Índice</dt><dd>O conjunto de embeddings dos documentos, calculado antes das perguntas.<small>Evite: “cache”</small></dd></div>
+<div><dt>Banco vetorial</dt><dd>Um banco de dados feito para guardar vetores e encontrar os mais próximos.<small>Evite: “banco de IA”</small></dd></div>
+<div><dt>Nota mínima (threshold)</dt><dd>O valor abaixo do qual um resultado é descartado.<small>Evite: “precisão”</small></dd></div>
+</dl>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--teal)"><i><svg viewBox="0 0 24 24"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></i>Teste</div>
+
+<div class="q"><p>1. O RH busca políticas internas por palavra-chave. “Posso levar meu cachorro?” não acha o documento “Animais de estimação no escritório”. O que resolve a causa?</p>
+<button>Cadastrar cachorro, gato e papagaio como sinônimos de animal</button>
+<button>Pedir que todos escrevam “animal de estimação”</button>
+<button data-ok>Comparar o embedding da pergunta com o de cada documento</button>
+<div class="why" hidden>A causa é comparar letras em vez de sentido. Sinônimos resolvem só as palavras que alguém lembrou de cadastrar, e amanhã aparece “meu pet”. Embeddings aproximam textos do mesmo assunto sem cadastro.</div></div>
+
+<div class="q"><p>2. O time trocou o modelo de embeddings das perguntas por um mais novo. Os documentos já indexados ficaram como estavam, e os resultados viraram um caos. Por quê?</p>
+<button data-ok>Os vetores são de modelos diferentes. É preciso recalcular o índice</button>
+<button>O modelo novo é pior em português. É preciso voltar ao antigo</button>
+<button>A nota mínima ficou alta demais. É preciso baixá-la</button>
+<div class="why" hidden>A distância só tem sentido entre vetores do mesmo modelo. Ajustar a nota mínima não ajuda, porque a própria comparação perdeu o significado. Às vezes nem dá para comparar, pois a quantidade de números também muda.</div></div>
+
+<div class="q"><p>3. Um colega usa nota mínima 0,4 em outro projeto e sugere a mesma no seu, que usa o multilingual-e5-small. O que acontece?</p>
+<button>Funciona, porque o cosseno tem a mesma escala em todo modelo</button>
+<button data-ok>Quase nada é barrado, porque as notas desse modelo ficam acima de 0,7</button>
+<button>Tudo é barrado, porque o modelo é pequeno</button>
+<div class="why" hidden>Nesse modelo, até a pergunta sobre bicicleta tira 0,822, então 0,4 não filtra nada. Meça com perguntas suas, incluindo algumas sem resposta, e veja onde elas se separam.</div></div>
+
+<div class="q"><p>4. São 20 mil documentos e cada busca demora minutos. O código calcula o embedding de todos os documentos a cada pergunta. Qual é a correção?</p>
+<button>Trocar por um modelo com menos dimensões</button>
+<button>Contratar um banco vetorial e manter o resto igual</button>
+<button data-ok>Calcular os embeddings dos documentos uma vez e guardar</button>
+<div class="why" hidden>O trabalho caro é passar textos pelo modelo, e os documentos não mudam a cada pergunta. Guardando o índice, sobra só um embedding por busca. Para 20 mil textos, a comparação direta basta, então o banco vetorial é opcional.</div></div>
+
+<div class="q"><p>5. Você reescreve um artigo para corrigir uma pergunta que falhava, e agora ela funciona. Dá para publicar?</p>
+<button>Sim, o caso que falhava foi corrigido</button>
+<button data-ok>Só depois de rodar a lista de perguntas de teste inteira</button>
+<button>Não, os artigos nunca devem ser alterados</button>
+<div class="why" hidden>Mudar o texto muda o vetor, e isso afeta toda pergunta próxima. Ao citar “tênis”, o artigo Troca também subiu para “Como limpo meu tênis branco?”, de 0,147 para 0,450. Lavagem ainda venceu, com 0,680, mas só medindo dá para saber.</div></div>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--sand)"><i><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></i>Fontes</div>
+<ul class="src">
+<li><a href="https://sbert.net/examples/sentence_transformer/applications/semantic-search/README.html">Sentence Transformers, “Semantic Search”</a><span class="next">Leia a seguir</span><br>O guia da biblioteca usada no código, com exemplos para rodar. Em inglês.</li>
+<li><a href="https://arxiv.org/abs/1908.10084">Reimers e Gurevych, “Sentence-BERT”</a><br>O artigo que tornou prático comparar frases por embeddings, das 65 horas aos 5 segundos.</li>
+<li><a href="https://platform.claude.com/docs/en/build-with-claude/embeddings">Documentação da Anthropic, “Embeddings”</a><br>Como escolher um fornecedor. A Anthropic não tem modelo próprio de embeddings.</li>
+<li>Fichas dos modelos medidos: <a href="https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2">paraphrase-multilingual-MiniLM-L12-v2</a> e <a href="https://huggingface.co/intfloat/multilingual-e5-small">multilingual-e5-small</a>.</li>
+</ul>
+</section>
+
+</main>
+<script>
+document.querySelectorAll('.q').forEach(q=>{
+  const bs=q.querySelectorAll('button'),why=q.querySelector('.why');
+  why.setAttribute('role','status');
+  bs.forEach(b=>b.onclick=()=>{
+    bs.forEach(x=>{x.disabled=true;if('ok' in x.dataset)x.classList.add('ok')});
+    if(!('ok' in b.dataset))b.classList.add('no');
+    why.hidden=false;
+  });
+});
+</script>
+</body>
+</html>
