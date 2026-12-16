@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Agent Engineering: de responder a executar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Oxanium:wght@600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#FFFFFF;--subtle:#F5F7F9;
+  --ink:#1B2632;--body:#263444;--muted:#4A5D72;--faint:#677A8E;
+  --line:#E3E8ED;--line2:#CBD3DB;
+  --sand-bg:#FCFAF7;--sand-bd:#E6D5C1;--sand-ink:#5B4630;
+  --term:#5A4BD1;--term-bg:#ECEAFB;
+  --ok:#2F8A5B;--ok-bg:#E3F3EA;--no:#B83A31;--no-bg:#FBE6E3;
+  --blue:#3767A8;--amber:#B87A12;--purple:#5A4BD1;--green:#2F8A5B;--teal:#0E7C86;--sand:#8A6A3F;
+  --back:#C9A96E;
+  --sans:Onest,system-ui,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--body);font:400 16px/1.65 var(--sans)}
+main{max-width:760px;margin:0 auto;padding:48px 16px 80px}
+h1{font-weight:700;font-size:clamp(24px,3.4vw,30px);line-height:1.2;letter-spacing:-.03em;color:var(--ink);margin:0 0 8px;text-wrap:balance}
+.promise{font-size:17px;color:var(--muted);margin:0 0 28px}
+section{margin-top:52px}
+.sec{display:flex;align-items:center;gap:10px;margin:0 0 12px;font:600 12px/1 Oxanium,var(--sans);text-transform:uppercase;letter-spacing:.08em;color:var(--c)}
+.sec i{width:26px;height:26px;border-radius:4px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 12%,transparent)}
+.sec svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+h2{font-weight:600;font-size:20px;line-height:1.3;letter-spacing:-.03em;color:var(--ink);margin:0 0 12px;text-wrap:balance}
+h3{font-weight:600;font-size:16px;color:var(--ink);margin:28px 0 8px}
+p{margin:0 0 14px}
+a{color:var(--blue)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+code{font:400 .88em var(--mono);background:var(--subtle);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+pre{font-variant-ligatures:none;background:#0F161E;color:#D9DFE5;border-radius:4px;padding:16px;overflow-x:auto;font:400 13px/1.6 var(--mono);margin:0 0 14px}
+pre code{background:none;border:0;padding:0;font-size:inherit;color:inherit}
+.fig{margin:20px 0;overflow-x:auto}
+.fig svg{display:block;width:100%;min-width:600px;height:auto}
+svg text{font-family:var(--sans)}
+svg .m{font-family:var(--mono)}
+.panel{border:1px solid var(--line);border-radius:4px;padding:16px;margin:20px 0}
+.panel>b{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-weight:500;color:var(--ink);margin-bottom:10px}
+.panel>b span{font:500 14px var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.panel p{margin:0}
+.panel+.panel{margin-top:-8px}
+.lost{background:var(--no-bg);color:var(--no);border-radius:4px;padding:1px 3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chips span{font:400 14px/1 var(--mono);white-space:pre;padding:7px 8px;border-radius:4px;border:1px solid var(--line2);background:var(--subtle);color:var(--ink)}
+.chips.t span{border-color:color-mix(in srgb,var(--blue) 40%,transparent);background:color-mix(in srgb,var(--blue) 8%,transparent)}
+.key{background:var(--sand-bg);border:1px solid var(--sand-bd);border-radius:4px;padding:16px 18px;margin:24px 0}
+.key strong{display:block;font-weight:600;color:var(--sand-ink);margin-bottom:4px}
+.key p{margin:0}
+.tw{overflow-x:auto;margin:16px 0}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--muted);border-bottom-color:var(--line2)}
+td:first-child{font-weight:500;color:var(--ink)}
+dl{margin:0}
+dl div{padding:12px 0;border-bottom:1px solid var(--line)}
+dt{display:inline-block;font-weight:500;color:var(--term);background:var(--term-bg);border-radius:4px;padding:1px 8px}
+dd{margin:6px 0 0}
+dd small{display:block;font-size:14px;color:var(--faint)}
+.q{border:1px solid var(--line);border-radius:4px;padding:18px;margin:0 0 16px}
+.q>p{font-weight:500;color:var(--ink)}
+.q button{display:block;width:100%;text-align:left;font:500 15px/1.45 var(--sans);color:var(--body);background:var(--bg);border:1px solid var(--line2);border-radius:4px;padding:11px 14px;margin-top:8px;cursor:pointer}
+.q button:hover:enabled{background:var(--subtle)}
+.q button:disabled{cursor:default}
+.q button.ok{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+.q button.no{background:var(--no-bg);border-color:var(--no);color:var(--no)}
+.why{margin:14px 0 0}
+.src{list-style:none;padding:0;margin:0}
+.src li{padding:12px 0;border-bottom:1px solid var(--line)}
+.next{display:inline-block;font-size:13px;font-weight:500;color:var(--ok);background:var(--ok-bg);border-radius:4px;padding:1px 8px;margin-left:6px}
+.note{font-size:14px;color:var(--muted)}
+@media print{
+  main{max-width:none;padding:0}
+  .why{display:block!important}
+  .q,.panel,.fig,pre{break-inside:avoid}
+  pre{background:#fff;color:#1B2632;border:1px solid var(--line2);white-space:pre-wrap}
+  .q button[data-ok]{background:var(--ok-bg);border-color:var(--ok)}
+}
+</style>
+</head>
+<body>
+<main>
+<h1>Agent Engineering: de responder a executar</h1>
+<p class="promise">Por que o bot diz “troca feita!” sem fazer nada, e como um ciclo simples transforma um gerador de texto em um sistema que age, com limites.</p>
+
+<div class="fig">
+<svg viewBox="0 0 728 214" role="img" aria-label="Mapa: o cliente fala com o agente. Dentro dele, o modelo pede uma ação, o código executa a ferramenta nos sistemas da loja e devolve o resultado ao modelo.">
+<defs><marker id="b" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="s" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--back)"/></marker><marker id="r" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--no)"/></marker></defs><rect x="150" y="10" width="390" height="194" rx="4" fill="var(--sand-bg)" stroke="var(--sand-bd)" stroke-width="1.5"/><text x="166" y="34" font-size="14" font-weight="600" text-anchor="start" fill="var(--sand-ink)">Agente</text>
+<rect x="8" y="82" width="96" height="54" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="56" y="114" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Cliente</text>
+<rect x="168" y="82" width="110" height="54" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="223" y="105" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Modelo</text><text x="223" y="123" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">decide</text>
+<rect x="390" y="82" width="132" height="54" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="456" y="105" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Código</text><text x="456" y="123" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">executa</text>
+<rect x="168" y="158" width="110" height="34" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="223" y="180" font-size="14" font-weight="500" text-anchor="middle" fill="var(--ink)">Estado</text>
+<rect x="612" y="30" width="108" height="44" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="666" y="57" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Pedidos</text>
+<rect x="612" y="88" width="108" height="44" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="666" y="115" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Estoque</text>
+<rect x="612" y="146" width="108" height="44" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="666" y="173" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">E-mail</text>
+<path d="M106 101H166" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)"/>
+<path d="M166 119H106" stroke="var(--back)" stroke-width="2" fill="none" marker-end="url(#s)"/>
+<path d="M280 99H388" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)"/>
+<path d="M388 121H280" stroke="var(--back)" stroke-width="2" fill="none" marker-end="url(#s)"/>
+<path d="M223 138V156" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)"/>
+<text x="334" y="89" font-size="13" font-weight="400" text-anchor="middle" fill="var(--blue)">pede</text>
+<text x="334" y="141" font-size="13" font-weight="400" text-anchor="middle" fill="var(--sand)">resultado</text>
+<path d="M524 98H566V52H610" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)"/>
+<path d="M524 109H610" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)"/>
+<path d="M524 120H566V168H610" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)"/>
+</svg>
+</div>
+
+<section>
+<div class="sec" style="--c:var(--blue)"><i><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></i>O cenário</div>
+<h2>Bruno quer trocar o tênis sem falar com ninguém</h2>
+<p>Ele escreve no chat: <em>“O tênis do pedido 48213 ficou apertado. Troca por um 42?”</em></p>
+<p>Uma pessoa do atendimento faria quatro coisas: abrir o pedido, ver se há um 42 no estoque, registrar a troca e avisar o Bruno. Ana quer que o bot resolva sozinho.</p>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--no)"><i><svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></i>O que quebra</div>
+<h2>O bot promete, e nada acontece</h2>
+<p>Ana escreve no prompt: “Você pode fazer trocas”. O resultado:</p><div class="panel">
+<b>O que o bot diz <span></span></b>
+<p>Pronto, Bruno! Sua troca pelo número 42 foi registrada e chega em 5 dias.</p>
+</div>
+<div class="tw"><table>
+<tr><th>O que deveria acontecer</th><th>O que aconteceu</th></tr>
+<tr><td>Abrir o pedido 48213</td><td><span class="lost">nada</span></td></tr>
+<tr><td>Ver se há um 42 no estoque</td><td><span class="lost">nada</span></td></tr>
+<tr><td>Registrar a troca</td><td><span class="lost">nada</span></td></tr>
+<tr><td>Enviar o e-mail</td><td><span class="lost">nada</span></td></tr>
+</table></div>
+
+<p>Bruno espera um tênis que ninguém vai enviar. É pior do que um bot que admite não conseguir.</p>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--amber)"><i><svg viewBox="0 0 24 24"><path d="M18 11a7 7 0 1 1-14 0a7 7 0 0 1 14 0M21 21l-4.3-4.3"/></svg></i>Por que quebra</div>
+<h2>Um modelo só produz texto</h2>
+<p>O modelo não abre bancos de dados nem envia e-mails. Ele escreve, e “troca registrada” é só uma continuação plausível da conversa.</p>
+<p>Ana tenta outra saída: programar os quatro passos em ordem fixa. Funciona para o Bruno, mas a próxima cliente tem outro caso. O 38 dela acabou, e o certo seria oferecer outra cor ou um reembolso. <strong>O próximo passo depende do que o anterior revelou.</strong> Alguém precisa ler o resultado e decidir.</p>
+<p>Faltam, então, duas coisas: um jeito de o texto do modelo virar ação, e um jeito de o resultado da ação voltar para ele.</p>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--purple)"><i><svg viewBox="0 0 24 24"><path d="M20.6 13.4 12 22l-9-9V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01"/></svg></i>O nome técnico</div>
+<h2>Ferramentas, ciclo e agente</h2>
+<p><strong>Tool calling</strong> (chamada de ferramentas) é um acordo. Você descreve operações que existem, e o modelo responde com um pedido estruturado: “chame <code>ver_estoque</code> com tamanho 42”. Quem executa é <strong>o seu código</strong>. O modelo nunca roda nada sozinho.</p>
+<p>O <strong>agent loop</strong> (ciclo do agente) repete isso: o modelo pede, o código executa, o resultado volta, o modelo decide de novo. Um <strong>agente</strong> é um LLM usando ferramentas em um ciclo, escolhendo ele mesmo o caminho. Quando o caminho está fixo no código, o nome é <strong>workflow</strong>.</p>
+<div class="fig">
+<svg viewBox="0 0 728 240" role="img" aria-label="Três voltas: consultar_pedido devolve tamanho 41, entregue há 3 dias; ver_estoque devolve 3 unidades do 42; registrar_troca devolve a troca T-901. Depois o modelo responde ao Bruno.">
+<text x="50" y="20" font-size="13" font-weight="500" text-anchor="middle" fill="var(--muted)">Volta</text>
+<text x="241" y="20" font-size="13" font-weight="500" text-anchor="middle" fill="var(--muted)">O modelo pede</text>
+<text x="576" y="20" font-size="13" font-weight="500" text-anchor="middle" fill="var(--muted)">O código devolve</text>
+<text x="50" y="58" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">1</text><rect x="110" y="32" width="262" height="40" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="241" y="57" font-size="14" font-weight="500" text-anchor="middle" fill="var(--ink)">consultar_pedido(48213)</text><path d="M374 52H430" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)"/><rect x="432" y="32" width="288" height="40" rx="4" fill="var(--sand-bg)" stroke="var(--sand-bd)"/><text x="576" y="57" font-size="14" font-weight="500" text-anchor="middle" fill="var(--sand-ink)">tamanho 41, entregue há 3 dias</text>
+<text x="50" y="110" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">2</text><rect x="110" y="84" width="262" height="40" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="241" y="109" font-size="14" font-weight="500" text-anchor="middle" fill="var(--ink)">ver_estoque(tênis, 42)</text><path d="M374 104H430" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)"/><rect x="432" y="84" width="288" height="40" rx="4" fill="var(--sand-bg)" stroke="var(--sand-bd)"/><text x="576" y="109" font-size="14" font-weight="500" text-anchor="middle" fill="var(--sand-ink)">3 unidades</text>
+<text x="50" y="162" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">3</text><rect x="110" y="136" width="262" height="40" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="241" y="161" font-size="14" font-weight="500" text-anchor="middle" fill="var(--ink)">registrar_troca(48213, 42)</text><path d="M374 156H430" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)"/><rect x="432" y="136" width="288" height="40" rx="4" fill="var(--sand-bg)" stroke="var(--sand-bd)"/><text x="576" y="161" font-size="14" font-weight="500" text-anchor="middle" fill="var(--sand-ink)">troca T-901 criada</text>
+<text x="50" y="218" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Fim</text>
+<rect x="110" y="192" width="610" height="40" rx="4" fill="var(--ok-bg)" stroke="var(--ok)"/><text x="415" y="217" font-size="14" font-weight="500" text-anchor="middle" fill="var(--ok)">“Troca T-901 registrada. Seu 42 já está separado.”</text>
+</svg>
+</div>
+
+<p class="note">Execução ilustrativa. A diferença está na origem da frase final: agora ela se apoia no resultado <code>T-901</code>, que veio do sistema.</p><div class="key"><strong>A ideia central</strong><p>O modelo decide, o código executa. Tudo o que protege o sistema (permissão, limite, confirmação) mora no código, porque é lá que a ação acontece.</p></div>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--green)"><i><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4L15 12l-3-3z"/></svg></i>Como resolver</div>
+<h2>O ciclo e os freios</h2>
+<h3>1. Contra a promessa vazia: dê ferramentas</h3>
+<p>Cada ferramenta tem nome, descrição e o formato dos dados de entrada. A descrição é o que o modelo lê para escolher, então diga o que ela faz e quando usar:</p><pre><code>ferramentas = [{
+    "name": "ver_estoque",
+    "description": "Informa quantas unidades há de um produto em um tamanho. "
+                   "Use antes de registrar uma troca.",
+    "input_schema": {
+        "type": "object",
+        "properties": {"produto": {"type": "string"},
+                       "tamanho": {"type": "integer"}},
+        "required": ["produto", "tamanho"],
+    },
+}]  # e também consultar_pedido, registrar_troca...</code></pre>
+
+<h3>2. Contra o roteiro fixo: feche o ciclo</h3>
+<p>Enquanto a resposta vier com <code>stop_reason == "tool_use"</code>, execute o que foi pedido e chame de novo:</p><pre><code>mensagens = [{"role": "user", "content": pergunta}]
+
+for volta in range(10):                          # limite de voltas
+    r = client.messages.create(model="claude-opus-5-5", max_tokens=16000,
+                               tools=ferramentas, messages=mensagens)
+    mensagens.append({"role": "assistant", "content": r.content})
+
+    if r.stop_reason != "tool_use":
+        break                                    # respondeu ou parou por outro motivo
+
+    resultados = []
+    for bloco in r.content:
+        if bloco.type == "tool_use":
+            texto, falhou = executar(bloco.name, bloco.input)
+            resultados.append({"type": "tool_result", "tool_use_id": bloco.id,
+                               "content": texto, "is_error": falhou})
+    mensagens.append({"role": "user", "content": resultados})
+else:
+    chamar_atendente(mensagens)                  # 10 voltas sem terminar</code></pre>
+
+<p>Se a ferramenta falhar, devolva o erro com <code>is_error</code>. O modelo lê “produto não encontrado” e pode tentar outro caminho.</p>
+
+<h3>3. Contra a ação indevida: ponha os freios no código</h3>
+<p>Um erro cedo no ciclo contamina as voltas seguintes. Por isso, <code>executar</code> decide o que pode acontecer, sem depender do que o prompt pede:</p><pre><code>def executar(nome, dados):                       # devolve (texto, falhou)
+    if nome == "registrar_troca" and not pedido_e_do_cliente(dados["pedido"], sessao.cliente):
+        return "Pedido não pertence a este cliente.", True
+    if nome == "reembolsar" and dados["valor"] &gt; 200:
+        return "Enviado para aprovação de uma pessoa.", False
+    try:
+        return str(FUNCOES[nome](**dados)), False
+    except Exception as erro:
+        return f"Falhou: {erro}", True</code></pre>
+
+<h3>4. Contra o esquecimento: separe estado de memória</h3>
+<ul>
+<li><strong>Estado</strong> é o que aconteceu nesta tarefa. Acima, é a lista <code>mensagens</code>, que vai inteira a cada volta. Salve-a se a tarefa precisar sobreviver a uma queda.</li>
+<li><strong>Memória</strong> é o que vale para a próxima conversa, como “Bruno calça 42”. Ela fica fora do contexto, em um banco ou arquivo, e só volta quando for útil. Veja <a href="../memoria-de-agentes/lesson.html">Memória de agentes</a>.</li>
+</ul>
+
+<h3>5. Contra a integração repetida: use um protocolo comum</h3>
+<p>O site, o aplicativo interno e o editor de código querem as mesmas ferramentas da loja. Sem um padrão, cada um escreve a própria integração. Com o <strong>MCP</strong> (<em>Model Context Protocol</em>), a loja publica um <strong>servidor</strong>, e qualquer aplicação compatível pergunta o que existe (<code>tools/list</code>) e chama (<code>tools/call</code>). O MCP padroniza a conexão. O ciclo e os freios continuam sendo seus. Veja a lição <a href="../mcp/lesson.html">MCP</a>.</p><div class="tw"><table>
+<tr><th>Problema</th><th>Correção</th><th>O que ainda sobra</th></tr>
+<tr><td>Promessa sem ação</td><td>Ferramentas descritas com clareza</td><td>O modelo pode escolher a errada</td></tr>
+<tr><td>Caminho imprevisível</td><td>Agent loop</td><td>Mais chamadas, mais custo e demora</td></tr>
+<tr><td>Ação indevida</td><td>Regras e aprovação no código</td><td>Definir bem o que exige aprovação</td></tr>
+<tr><td>Ciclo sem fim</td><td>Limite de voltas e saída para uma pessoa</td><td>Tarefas longas pedem limite maior</td></tr>
+<tr><td>Integração repetida</td><td>Servidor MCP</td><td>Confiar no servidor de terceiros</td></tr>
+</table></div>
+
+<p>Nem tudo precisa de agente. Se os passos são sempre os mesmos, um workflow é mais previsível. Comece pelo mais simples e só acrescente autonomia quando ela melhorar o resultado.</p>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--purple)"><i><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></i>Termos</div>
+<dl>
+<div><dt>Agente</dt><dd>Um LLM que usa ferramentas em um ciclo e escolhe os próprios passos.<small>Evite: “robô”, “chatbot”</small></dd></div>
+<div><dt>Workflow</dt><dd>Um sistema em que o código define a ordem das chamadas.<small>Evite: “agente simples”</small></dd></div>
+<div><dt>Ferramenta (tool)</dt><dd>Uma operação descrita ao modelo e executada fora dele, em geral pelo seu código.<small>Evite: “plugin”</small></dd></div>
+<div><dt>Tool calling</dt><dd>O pedido estruturado do modelo para executar uma ferramenta.<small>Evite: “a IA executa a função”</small></dd></div>
+<div><dt>Agent loop</dt><dd>A repetição de pedir, executar e devolver o resultado até terminar.<small>Evite: “raciocínio”</small></dd></div>
+<div><dt>Estado</dt><dd>O registro do que já aconteceu na tarefa atual.<small>Evite: “memória”</small></dd></div>
+<div><dt>Memória</dt><dd>Informação guardada fora do contexto para uso em tarefas futuras.<small>Evite: “histórico”</small></dd></div>
+<div><dt>MCP</dt><dd>Protocolo aberto que conecta aplicações de IA a ferramentas e dados.<small>Evite: “API de agentes”</small></dd></div>
+<div><dt>Efeito colateral</dt><dd>Uma mudança no mundo causada pela ação, como cobrar ou enviar.<small>Evite: “bug”</small></dd></div>
+</dl>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--teal)"><i><svg viewBox="0 0 24 24"><path d="m9 11 3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></i>Teste</div>
+<div class="q"><p>1. Um assistente diz “reunião marcada!”, mas a agenda continua vazia. O log não mostra nenhum bloco <code>tool_use</code>. O que aconteceu?</p>
+<button>A agenda recusou a reunião</button>
+<button data-ok>O modelo só escreveu a frase, sem pedir a ferramenta</button>
+<button>O limite de voltas foi atingido</button>
+<div class="why" hidden>Sem <code>tool_use</code>, nenhum código rodou. Verifique se a ferramenta foi enviada e bem descrita, e só confirme ao usuário quando houver um resultado do sistema.</div></div>
+
+<div class="q"><p>2. Todo dia, o sistema lê um relatório, resume, traduz e publica. São sempre esses passos. Agente ou workflow?</p>
+<button data-ok>Workflow, porque o caminho é conhecido</button>
+<button>Agente, porque há mais de um passo</button>
+<button>Agente, porque usa LLM</button>
+<div class="why" hidden>O que define é quem escolhe o caminho. Passos fixos ficam melhor no código, mais previsíveis e fáceis de testar.</div></div>
+
+<div class="q"><p>3. Um agente pode excluir clientes do CRM. O prompt diz “nunca exclua sem confirmar”. Isso basta?</p>
+<button>Sim, se estiver em maiúsculas</button>
+<button>Sim, se o modelo for bom o bastante</button>
+<button data-ok>Não. A confirmação precisa ser exigida pelo código que executa a exclusão</button>
+<div class="why" hidden>O prompt influencia, mas não impede. O código é o ponto por onde toda exclusão do agente passa.</div></div>
+
+<div class="q"><p>4. A ferramenta de frete às vezes sai do ar. Hoje o programa inteiro cai junto. Qual é a melhor mudança?</p>
+<button>Retirar a ferramenta</button>
+<button data-ok>Devolver o erro ao modelo como resultado, com <code>is_error</code></button>
+<button>Devolver um frete padrão sem avisar</button>
+<div class="why" hidden>Com o erro em mãos, o modelo pode tentar de novo, avisar o cliente ou seguir sem o frete. Um valor padrão silencioso vira informação falsa.</div></div>
+
+<div class="q"><p>5. Na segunda conversa, o agente pergunta de novo o número que a cliente calça. O que faltou?</p>
+<button data-ok>Memória: guardar a informação fora da conversa</button>
+<button>Mais voltas no ciclo</button>
+<button>Uma janela de contexto maior</button>
+<div class="why" hidden>O estado da primeira conversa acabou com ela. Uma janela maior não ajuda, porque a nova conversa começa vazia.</div></div>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--sand)"><i><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></i>Fontes</div>
+<ul class="src">
+<li><a href="https://www.anthropic.com/engineering/building-effective-agents">Anthropic, “Building effective agents”</a><span class="next">Leia a seguir</span><br>Workflows, agentes e quando usar cada um. Em inglês.</li>
+<li><a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/how-tool-use-works">Anthropic, “How tool use works”</a><br>O acordo entre modelo e aplicação, e o ciclo passo a passo.</li>
+<li><a href="https://modelcontextprotocol.io/docs/learn/architecture">Model Context Protocol, “Architecture overview”</a><br>Servidores, clientes e o que cada um oferece.</li>
+<li><a href="https://arxiv.org/abs/2210.03629">Yao e coautores, “ReAct”</a><br>O artigo de 2022 que intercalou raciocínio e ação em LLMs.</li>
+</ul>
+</section>
+
+</main>
+<script>
+document.querySelectorAll('.q').forEach(q=>{
+  const bs=q.querySelectorAll('button'),why=q.querySelector('.why');
+  why.setAttribute('role','status');
+  bs.forEach(b=>b.onclick=()=>{
+    bs.forEach(x=>{x.disabled=true;if('ok' in x.dataset)x.classList.add('ok')});
+    if(!('ok' in b.dataset))b.classList.add('no');
+    why.hidden=false;
+  });
+});
+</script>
+</body>
+</html>
