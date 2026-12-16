@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>MCP: conectar uma vez, usar em qualquer agente</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Oxanium:wght@600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#FFFFFF;--subtle:#F5F7F9;
+  --ink:#1B2632;--body:#263444;--muted:#4A5D72;--faint:#677A8E;
+  --line:#E3E8ED;--line2:#CBD3DB;
+  --sand-bg:#FCFAF7;--sand-bd:#E6D5C1;--sand-ink:#5B4630;
+  --term:#5A4BD1;--term-bg:#ECEAFB;
+  --ok:#2F8A5B;--ok-bg:#E3F3EA;--no:#B83A31;--no-bg:#FBE6E3;
+  --blue:#3767A8;--amber:#B87A12;--purple:#5A4BD1;--green:#2F8A5B;--teal:#0E7C86;--sand:#8A6A3F;
+  --back:#C9A96E;
+  --sans:Onest,system-ui,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--body);font:400 16px/1.65 var(--sans)}
+main{max-width:760px;margin:0 auto;padding:48px 16px 80px}
+h1{font-weight:700;font-size:clamp(24px,3.4vw,30px);line-height:1.2;letter-spacing:-.03em;color:var(--ink);margin:0 0 8px;text-wrap:balance}
+.promise{font-size:17px;color:var(--muted);margin:0 0 28px}
+section{margin-top:52px}
+.sec{display:flex;align-items:center;gap:10px;margin:0 0 12px;font:600 12px/1 Oxanium,var(--sans);text-transform:uppercase;letter-spacing:.08em;color:var(--c)}
+.sec i{width:26px;height:26px;border-radius:4px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 12%,transparent)}
+.sec svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+h2{font-weight:600;font-size:20px;line-height:1.3;letter-spacing:-.03em;color:var(--ink);margin:0 0 12px;text-wrap:balance}
+h3{font-weight:600;font-size:16px;color:var(--ink);margin:28px 0 8px}
+p{margin:0 0 14px}
+a{color:var(--blue)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+code{font:400 .88em var(--mono);background:var(--subtle);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+pre{font-variant-ligatures:none;background:#0F161E;color:#D9DFE5;border-radius:4px;padding:16px;overflow-x:auto;font:400 13px/1.6 var(--mono);margin:0 0 14px}
+pre code{background:none;border:0;padding:0;font-size:inherit;color:inherit}
+.fig{margin:20px 0;overflow-x:auto}
+.fig svg{display:block;width:100%;min-width:600px;height:auto}
+svg text{font-family:var(--sans)}
+svg .m{font-family:var(--mono)}
+.panel{border:1px solid var(--line);border-radius:4px;padding:16px;margin:20px 0}
+.panel>b{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-weight:500;color:var(--ink);margin-bottom:10px}
+.panel>b span{font:500 14px var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.panel p{margin:0}
+.panel+.panel{margin-top:-8px}
+.lost{background:var(--no-bg);color:var(--no);border-radius:4px;padding:1px 3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chips span{font:400 14px/1 var(--mono);white-space:pre;padding:7px 8px;border-radius:4px;border:1px solid var(--line2);background:var(--subtle);color:var(--ink)}
+.chips.t span{border-color:color-mix(in srgb,var(--blue) 40%,transparent);background:color-mix(in srgb,var(--blue) 8%,transparent)}
+.key{background:var(--sand-bg);border:1px solid var(--sand-bd);border-radius:4px;padding:16px 18px;margin:24px 0}
+.key strong{display:block;font-weight:600;color:var(--sand-ink);margin-bottom:4px}
+.key p{margin:0}
+.tw{overflow-x:auto;margin:16px 0}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--muted);border-bottom-color:var(--line2)}
+td:first-child{font-weight:500;color:var(--ink)}
+dl{margin:0}
+dl div{padding:12px 0;border-bottom:1px solid var(--line)}
+dt{display:inline-block;font-weight:500;color:var(--term);background:var(--term-bg);border-radius:4px;padding:1px 8px}
+dd{margin:6px 0 0}
+dd small{display:block;font-size:14px;color:var(--faint)}
+.q{border:1px solid var(--line);border-radius:4px;padding:18px;margin:0 0 16px}
+.q>p{font-weight:500;color:var(--ink)}
+.q button{display:block;width:100%;text-align:left;font:500 15px/1.45 var(--sans);color:var(--body);background:var(--bg);border:1px solid var(--line2);border-radius:4px;padding:11px 14px;margin-top:8px;cursor:pointer}
+.q button:hover:enabled{background:var(--subtle)}
+.q button:disabled{cursor:default}
+.q button.ok{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+.q button.no{background:var(--no-bg);border-color:var(--no);color:var(--no)}
+.why{margin:14px 0 0}
+.src{list-style:none;padding:0;margin:0}
+.src li{padding:12px 0;border-bottom:1px solid var(--line)}
+.next{display:inline-block;font-size:13px;font-weight:500;color:var(--ok);background:var(--ok-bg);border-radius:4px;padding:1px 8px;margin-left:6px}
+.note{font-size:14px;color:var(--muted)}
+@media print{
+  main{max-width:none;padding:0}
+  .why{display:block!important}
+  .q,.panel,.fig,pre{break-inside:avoid}
+  pre{background:#fff;color:#1B2632;border:1px solid var(--line2);white-space:pre-wrap}
+  .q button[data-ok]{background:var(--ok-bg);border-color:var(--ok)}
+}
+</style>
+</head>
+<body>
+<main>
+<h1>MCP: conectar uma vez, usar em qualquer agente</h1>
+<p class="promise">Por que cada novo aplicativo de IA obriga a reescrever as mesmas integrações, e como um protocolo comum separa quem usa uma ferramenta de quem a oferece.</p>
+
+<div class="fig">
+<svg viewBox="0 0 728 214" role="img" aria-label="Mapa: dentro do host, o modelo e um cliente MCP para cada servidor. Cada cliente fala o protocolo MCP com um servidor, que acessa um sistema da loja.">
+<defs><marker id="b" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="s" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--back)"/></marker><marker id="r" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--no)"/></marker></defs><rect x="8" y="82" width="104" height="50" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="60" y="112" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Modelo</text>
+<rect x="168" y="42" width="116" height="50" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="226" y="72" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Cliente 1</text>
+<rect x="168" y="122" width="116" height="50" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="226" y="152" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Cliente 2</text>
+<rect x="1" y="10" width="300" height="194" rx="4" fill="none" stroke="var(--line2)"/>
+<text x="16" y="34" font-size="14" font-weight="500" text-anchor="start" fill="var(--muted)">Host: o aplicativo de IA</text>
+<path d="M114 100H140V67H166" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)"/>
+<path d="M114 114H140V147H166" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)"/>
+<rect x="336" y="10" width="236" height="194" rx="4" fill="var(--sand-bg)" stroke="var(--sand-bd)" stroke-width="1.5"/><text x="352" y="34" font-size="14" font-weight="600" text-anchor="start" fill="var(--sand-ink)">MCP</text>
+<rect x="432" y="42" width="124" height="50" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="494" y="63" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Servidor</text><text x="494" y="81" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">loja</text>
+<rect x="432" y="122" width="124" height="50" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="494" y="143" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Servidor</text><text x="494" y="161" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">agenda</text>
+<path d="M286 67H430" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)"/>
+<path d="M286 147H430" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)"/>
+<rect x="624" y="42" width="96" height="50" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="672" y="72" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Pedidos</text>
+<rect x="624" y="122" width="96" height="50" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="672" y="152" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Agenda</text>
+<path d="M558 67H622" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)"/>
+<path d="M558 147H622" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)"/>
+</svg>
+</div>
+
+<section>
+<div class="sec" style="--c:var(--blue)"><i><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></i>O cenário</div>
+<h2>A ferramenta que deu certo agora é pedida em todo lugar</h2>
+<p>Na lição <a href="../agent-engineering/lesson.html">Agent Engineering</a>, Ana deu ao bot do site a ferramenta <code>consultar_pedido</code>. Funcionou, e outras pessoas querem o mesmo: a equipe de atendimento, no painel interno, e os desenvolvedores, dentro do editor de código.</p>
+<p>São três aplicativos de IA. E os sistemas da loja são quatro: pedidos, estoque, frete e agenda.</p>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--no)"><i><svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></i>O que quebra</div>
+<h2>Cada aplicativo reescreve as mesmas integrações</h2>
+<p>Cada aplicativo tem seu próprio jeito de registrar ferramentas. Então cada time escreve a própria versão de <code>consultar_pedido</code>:</p>
+<div class="fig">
+<svg viewBox="0 0 728 216" role="img" aria-label="Três aplicativos ligados diretamente a quatro sistemas formam 12 integrações.">
+<rect x="40" y="16" width="180" height="44" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="130" y="43" font-size="14" font-weight="500" text-anchor="middle" fill="var(--ink)">Chat do site</text>
+<rect x="40" y="82" width="180" height="44" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="130" y="109" font-size="14" font-weight="500" text-anchor="middle" fill="var(--ink)">Painel interno</text>
+<rect x="40" y="148" width="180" height="44" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="130" y="175" font-size="14" font-weight="500" text-anchor="middle" fill="var(--ink)">Editor de código</text>
+<rect x="508" y="8" width="180" height="40" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="598" y="33" font-size="14" font-weight="500" text-anchor="middle" fill="var(--ink)">Pedidos</text>
+<rect x="508" y="60" width="180" height="40" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="598" y="85" font-size="14" font-weight="500" text-anchor="middle" fill="var(--ink)">Estoque</text>
+<rect x="508" y="112" width="180" height="40" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="598" y="137" font-size="14" font-weight="500" text-anchor="middle" fill="var(--ink)">Frete</text>
+<rect x="508" y="164" width="180" height="40" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="598" y="189" font-size="14" font-weight="500" text-anchor="middle" fill="var(--ink)">Agenda</text>
+<path d="M222 38L506 28" stroke="var(--no)" stroke-width="1.5" opacity=".55"/>
+<path d="M222 38L506 80" stroke="var(--no)" stroke-width="1.5" opacity=".55"/>
+<path d="M222 38L506 132" stroke="var(--no)" stroke-width="1.5" opacity=".55"/>
+<path d="M222 38L506 184" stroke="var(--no)" stroke-width="1.5" opacity=".55"/>
+<path d="M222 104L506 28" stroke="var(--no)" stroke-width="1.5" opacity=".55"/>
+<path d="M222 104L506 80" stroke="var(--no)" stroke-width="1.5" opacity=".55"/>
+<path d="M222 104L506 132" stroke="var(--no)" stroke-width="1.5" opacity=".55"/>
+<path d="M222 104L506 184" stroke="var(--no)" stroke-width="1.5" opacity=".55"/>
+<path d="M222 170L506 28" stroke="var(--no)" stroke-width="1.5" opacity=".55"/>
+<path d="M222 170L506 80" stroke="var(--no)" stroke-width="1.5" opacity=".55"/>
+<path d="M222 170L506 132" stroke="var(--no)" stroke-width="1.5" opacity=".55"/>
+<path d="M222 170L506 184" stroke="var(--no)" stroke-width="1.5" opacity=".55"/>
+</svg>
+</div>
+
+<p>São 3 × 4 = <strong>12 integrações</strong>. As consequências aparecem rápido:</p>
+<ul>
+<li>O sistema de pedidos muda um campo. Três times precisam corrigir o mesmo código.</li>
+<li>No site, a descrição da ferramenta diz “use antes de propor uma troca”. No painel, alguém esqueceu essa frase, e o modelo erra mais.</li>
+<li>A regra “só mostre pedidos do próprio cliente” existe em duas das três versões.</li>
+</ul>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--amber)"><i><svg viewBox="0 0 24 24"><path d="M18 11a7 7 0 1 1-14 0a7 7 0 0 1 14 0M21 21l-4.3-4.3"/></svg></i>Por que quebra</div>
+<h2>Quem usa e quem oferece estão misturados</h2>
+<p>O código de cada aplicativo sabe demais. Ele conhece o modelo, a conversa e <strong>também</strong> o endereço, o formato e as regras do sistema de pedidos. Por isso, um sistema novo custa três integrações, e um aplicativo novo custa quatro.</p>
+<p>Falta um acordo no meio. Se todo aplicativo soubesse fazer as mesmas duas perguntas (“o que você oferece?” e “execute isto”), cada sistema precisaria ser explicado uma única vez.</p>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--purple)"><i><svg viewBox="0 0 24 24"><path d="M20.6 13.4 12 22l-9-9V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01"/></svg></i>O nome técnico</div>
+<h2>Model Context Protocol</h2>
+<p>O <strong>MCP</strong> é esse acordo: um protocolo aberto que define como aplicativos de IA descobrem e usam ferramentas e dados externos. Há três papéis:</p>
+<ul>
+<li><strong>Host:</strong> o aplicativo de IA, como o chat ou o editor. Ele tem o modelo e o ciclo do agente.</li>
+<li><strong>Cliente:</strong> a parte do host que mantém a conversa com <strong>um</strong> servidor. Quatro servidores, quatro clientes.</li>
+<li><strong>Servidor:</strong> o programa que oferece as capacidades de um sistema.</li>
+</ul>
+<div class="fig">
+<svg viewBox="0 0 728 216" role="img" aria-label="Com o MCP no meio, três aplicativos e quatro servidores somam 7 implementações.">
+<rect x="40" y="16" width="180" height="44" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="130" y="43" font-size="14" font-weight="500" text-anchor="middle" fill="var(--ink)">Chat do site</text>
+<rect x="40" y="82" width="180" height="44" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="130" y="109" font-size="14" font-weight="500" text-anchor="middle" fill="var(--ink)">Painel interno</text>
+<rect x="40" y="148" width="180" height="44" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="130" y="175" font-size="14" font-weight="500" text-anchor="middle" fill="var(--ink)">Editor de código</text>
+<rect x="508" y="8" width="180" height="40" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="598" y="33" font-size="14" font-weight="500" text-anchor="middle" fill="var(--ink)">Pedidos</text>
+<rect x="508" y="60" width="180" height="40" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="598" y="85" font-size="14" font-weight="500" text-anchor="middle" fill="var(--ink)">Estoque</text>
+<rect x="508" y="112" width="180" height="40" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="598" y="137" font-size="14" font-weight="500" text-anchor="middle" fill="var(--ink)">Frete</text>
+<rect x="508" y="164" width="180" height="40" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="598" y="189" font-size="14" font-weight="500" text-anchor="middle" fill="var(--ink)">Agenda</text>
+<rect x="314" y="78" width="100" height="52" rx="4" fill="var(--sand-bg)" stroke="var(--sand-bd)"/><text x="364" y="109" font-size="15" font-weight="500" text-anchor="middle" fill="var(--sand-ink)">MCP</text>
+<path d="M222 38L312 104" stroke="var(--blue)" stroke-width="2"/>
+<path d="M222 104L312 104" stroke="var(--blue)" stroke-width="2"/>
+<path d="M222 170L312 104" stroke="var(--blue)" stroke-width="2"/>
+<path d="M416 104L506 28" stroke="var(--blue)" stroke-width="2"/>
+<path d="M416 104L506 80" stroke="var(--blue)" stroke-width="2"/>
+<path d="M416 104L506 132" stroke="var(--blue)" stroke-width="2"/>
+<path d="M416 104L506 184" stroke="var(--blue)" stroke-width="2"/>
+</svg>
+</div>
+
+<p>A multiplicação vira soma: 3 + 4 = <strong>7</strong>. O próximo aplicativo compatível custa uma implementação, não quatro.</p>
+<p>O servidor pode oferecer três tipos de coisa, e a diferença está em <strong>quem decide usar</strong>:</p><div class="tw"><table>
+<tr><th>Tipo</th><th>O que é</th><th>Quem decide usar</th><th>Na loja</th></tr>
+<tr><td><strong>Ferramenta</strong> (tool)</td><td>Uma função para executar</td><td>O modelo</td><td><code>consultar_pedido</code></td></tr>
+<tr><td><strong>Recurso</strong> (resource)</td><td>Um dado para ler</td><td>O aplicativo</td><td>A política de trocas</td></tr>
+<tr><td><strong>Prompt</strong></td><td>Um modelo de instrução pronto</td><td>A pessoa</td><td>“Responder reclamação de atraso”</td></tr>
+</table></div>
+<div class="key"><strong>A ideia central</strong><p>O MCP padroniza a conexão, não a inteligência nem a segurança. O servidor diz o que existe, o modelo escolhe, e o seu código continua decidindo o que é permitido.</p></div>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--green)"><i><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4L15 12l-3-3z"/></svg></i>Como resolver</div>
+<h2>Um servidor, dois aplicativos</h2>
+<h3>1. Contra a integração repetida: escreva um servidor</h3>
+<p>Este arquivo inteiro é um servidor MCP. O nome, os tipos e a descrição da função viram a definição que o modelo lê:</p><pre><code>import sys
+from mcp.server import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
+
+mcp = MCPServer("loja")
+PEDIDOS = {"48213": {"produto": "tênis", "tamanho": 41, "situacao": "entregue"}}
+
+@mcp.tool()
+def consultar_pedido(pedido: str) -&gt; dict:
+    """Mostra produto, tamanho e situação de um pedido. Use antes de propor uma troca."""
+    if pedido not in PEDIDOS:
+        raise ToolError(f"Pedido {pedido} não existe. Peça o número ao cliente.")
+    return PEDIDOS[pedido]
+
+@mcp.resource("loja://politica-de-trocas")
+def politica() -&gt; str:
+    """Regras de troca e devolução."""
+    return "Trocas em até 30 dias após o recebimento."
+
+if __name__ == "__main__":
+    mcp.run(sys.argv[1] if len(sys.argv) &gt; 1 else "stdio")</code></pre>
+
+<h3>2. Contra o formato próprio de cada um: duas mensagens iguais para todos</h3>
+<p>O cliente pergunta o que existe com <code>tools/list</code>, e o host entrega essa lista ao modelo. Quando o modelo escolhe uma ferramenta, o cliente envia <code>tools/call</code>:</p><div class="panel">
+<b>Pedido do cliente <span>tools/call</span></b>
+<pre><code>{ "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+  "params": { "name": "consultar_pedido", "arguments": { "pedido": "48213" } } }</code></pre>
+
+</div>
+<div class="panel">
+<b>Resposta do servidor <span></span></b>
+<pre><code>{ "jsonrpc": "2.0", "id": 1,
+  "result": { "resultType": "complete", "isError": false,
+    "content": [{ "type": "text",
+      "text": "{ \"produto\": \"tênis\", \"tamanho\": 41, \"situacao\": \"entregue\" }" }] } }</code></pre>
+
+</div>
+
+<p class="note">Mensagens do servidor acima, executado para esta lição com o SDK Python 2.3.0 e o protocolo 2026-07-28. Para encurtar, omitimos o campo <code>_meta</code>, que leva a versão do protocolo em todo pedido.</p>
+
+<h3>3. Contra o “só funciona na minha máquina”: escolha o transporte</h3>
+<p>As mensagens são as mesmas. O que muda é por onde elas passam:</p><div class="tw"><table>
+<tr><th>Transporte</th><th>Como funciona</th><th>Use quando</th></tr>
+<tr><td><strong>stdio</strong></td><td>O host inicia o servidor como um programa local</td><td>Arquivos e ferramentas da própria máquina</td></tr>
+<tr><td><strong>Streamable HTTP</strong></td><td>O servidor fica na rede e atende vários clientes</td><td>Sistemas compartilhados, com login</td></tr>
+</table></div>
+
+<p>Testamos o mesmo arquivo dos dois jeitos, com o mesmo cliente. As respostas foram idênticas.</p>
+
+<h3>4. Contra o erro mudo: diga ao modelo como se recuperar</h3>
+<p>Na primeira versão, a função lançava um erro comum do Python. Veja o que chegava ao modelo ao consultar um pedido inexistente:</p><div class="panel">
+<b>Com <code>ValueError</code> <span>isError: true</span></b>
+<p><span class="lost">Error executing tool consultar_pedido</span></p>
+</div>
+<div class="panel">
+<b>Com <code>ToolError</code> <span>isError: true</span></b>
+<p>Error executing tool consultar_pedido: <strong>Pedido 99999 não existe. Peça o número ao cliente.</strong></p>
+</div>
+
+<p>O SDK esconde erros inesperados, para não vazar detalhes internos. Os que você previu devem usar <code>ToolError</code>, com uma instrução que o modelo possa seguir.</p>
+
+<h3>5. Contra a confiança cega: trate o servidor como código de terceiros</h3>
+<ul>
+<li><strong>Um servidor local roda com as permissões do aplicativo que o iniciou.</strong> Um pacote malicioso pode ler seus arquivos. Confira o comando antes de instalar e prefira uma sandbox.</li>
+<li><strong>As descrições e os resultados entram no contexto do modelo.</strong> Podem trazer instruções escondidas. Peça confirmação antes de ações sensíveis e mostre os dados que serão enviados.</li>
+<li><strong>O servidor confere a permissão em toda chamada.</strong> Ele só deve aceitar credenciais emitidas para ele, e nunca repassar o token que recebeu a outra API.</li>
+<li><strong>O protocolo não guarda sessão.</strong> Cada pedido se basta. Se você precisa de um carrinho entre chamadas, devolva um identificador difícil de adivinhar e confira, em cada uso, se ele pertence a quem chamou.</li>
+</ul><div class="tw"><table>
+<tr><th>Problema</th><th>Correção</th><th>O que ainda sobra</th></tr>
+<tr><td>Integração repetida</td><td>Um servidor por sistema</td><td>Manter o servidor e suas versões</td></tr>
+<tr><td>Descrições divergentes</td><td>Definição única, no servidor</td><td>Escrever boas descrições</td></tr>
+<tr><td>Erro mudo</td><td><code>ToolError</code> com instrução</td><td>O modelo pode insistir no erro</td></tr>
+<tr><td>Servidor malicioso</td><td>Revisão, sandbox e confirmação</td><td>O risco nunca é zero</td></tr>
+<tr><td>Regras espalhadas</td><td>Permissão conferida no servidor</td><td>Cada ferramenta precisa da checagem</td></tr>
+</table></div>
+
+<p><strong>Quando não usar:</strong> se um único aplicativo usa a ferramenta, uma função comum no seu código é mais simples. O MCP compensa quando há mais de um consumidor, ou quando você quer aproveitar servidores prontos. E conectar muitos tem custo: cada definição de ferramenta ocupa contexto, como visto em <a href="../context-engineering/lesson.html">Context Engineering</a>.</p>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--purple)"><i><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></i>Termos</div>
+<dl>
+<div><dt>MCP</dt><dd>Protocolo aberto que define como aplicativos de IA descobrem e usam ferramentas e dados.<small>Evite: “API de agentes”, “plugin”</small></dd></div>
+<div><dt>Host</dt><dd>O aplicativo de IA que contém o modelo e coordena os clientes.<small>Evite: “cliente”</small></dd></div>
+<div><dt>Cliente MCP</dt><dd>A parte do host que conversa com um único servidor.<small>Evite: “usuário”</small></dd></div>
+<div><dt>Servidor MCP</dt><dd>O programa que oferece ferramentas, recursos ou prompts pelo protocolo.<small>Evite: “backend”, pois ele pode rodar na sua máquina</small></dd></div>
+<div><dt>Ferramenta (tool)</dt><dd>Uma função que o modelo pode pedir para executar.<small>Evite: “endpoint”</small></dd></div>
+<div><dt>Recurso (resource)</dt><dd>Um dado que o aplicativo lê e decide se coloca no contexto.<small>Evite: “arquivo”</small></dd></div>
+<div><dt>Transporte</dt><dd>O canal por onde as mensagens passam: stdio ou Streamable HTTP.<small>Evite: “conexão”</small></dd></div>
+<div><dt>JSON-RPC</dt><dd>O formato das mensagens do MCP, com método, parâmetros e resultado em JSON.<small>Evite: “REST”</small></dd></div>
+</dl>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--teal)"><i><svg viewBox="0 0 24 24"><path d="m9 11 3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></i>Teste</div>
+<div class="q"><p>1. Sua empresa tem 5 aplicativos de IA e 6 sistemas, todos ligados diretamente. Adotando MCP, quantas implementações seriam necessárias, e quanto custa o 7º sistema?</p>
+<button data-ok>11, e o novo sistema custa 1 servidor</button>
+<button>30, e o novo sistema custa 5 integrações</button>
+<button>11, e o novo sistema custa 5 integrações</button>
+<div class="why" hidden>São 5 clientes mais 6 servidores, em vez de 5 × 6 = 30. Um sistema novo exige só o servidor dele, porque os aplicativos já falam o protocolo.</div></div>
+
+<div class="q"><p>2. Você quer que a tabela de preços esteja disponível, mas que o <strong>aplicativo</strong>, e não o modelo, decida quando incluí-la. O que o servidor deve oferecer?</p>
+<button>Uma ferramenta <code>ler_precos</code></button>
+<button data-ok>Um recurso</button>
+<button>Um prompt</button>
+<div class="why" hidden>Recursos são dados controlados pelo aplicativo. Com uma ferramenta, quem decide a hora de ler é o modelo.</div></div>
+
+<div class="q"><p>3. Um servidor MCP devolve “Error executing tool agendar”. O agente repete a mesma chamada cinco vezes. Qual é a melhor correção?</p>
+<button>Limitar o agente a uma tentativa</button>
+<button>Trocar stdio por HTTP</button>
+<button data-ok>Devolver um erro que explique a causa, como “a data precisa ser futura”</button>
+<div class="why" hidden>O modelo não tem como corrigir o que não entende. A especificação diz que erros de execução devem ser entregues ao modelo justamente para ele se corrigir.</div></div>
+
+<div class="q"><p>4. Um colega quer instalar um servidor MCP desconhecido e diz: “É só uma descrição de ferramentas, não tem risco”. O que responder?</p>
+<button>Ele tem razão, o MCP isola o servidor</button>
+<button data-ok>Um servidor local é um programa com as permissões de quem o executa</button>
+<button>O risco só existe com HTTP</button>
+<div class="why" hidden>O MCP define a conversa, não o isolamento. Leia o comando de instalação, verifique a origem e rode em uma sandbox.</div></div>
+
+<div class="q"><p>5. Seu único aplicativo é um script que consulta o próprio banco. Vale criar um servidor MCP?</p>
+<button>Sim, todo agente precisa de MCP</button>
+<button>Sim, porque fica mais rápido</button>
+<button data-ok>Provavelmente não. Uma função no próprio código resolve</button>
+<div class="why" hidden>Com um consumidor e um sistema, 1 × 1 já é 1. O protocolo só acrescentaria peças. Reavalie quando surgir o segundo consumidor.</div></div>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--sand)"><i><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></i>Fontes</div>
+<ul class="src">
+<li><a href="https://modelcontextprotocol.io/docs/learn/architecture">Model Context Protocol, “Architecture overview”</a><span class="next">Leia a seguir</span><br>Papéis, camadas e uma conversa completa, mensagem por mensagem. Em inglês.</li>
+<li><a href="https://modelcontextprotocol.io/specification/2026-07-28/server/tools">Model Context Protocol, “Tools”</a><br>A especificação das ferramentas, dos erros e das obrigações de segurança.</li>
+<li><a href="https://modelcontextprotocol.io/docs/tutorials/security/security_best_practices">Model Context Protocol, “Security Best Practices”</a><br>Ataques conhecidos e como evitá-los.</li>
+<li><a href="https://py.sdk.modelcontextprotocol.io/">MCP Python SDK</a><br>A documentação da biblioteca usada no exemplo.</li>
+</ul>
+</section>
+
+</main>
+<script>
+document.querySelectorAll('.q').forEach(q=>{
+  const bs=q.querySelectorAll('button'),why=q.querySelector('.why');
+  why.setAttribute('role','status');
+  bs.forEach(b=>b.onclick=()=>{
+    bs.forEach(x=>{x.disabled=true;if('ok' in x.dataset)x.classList.add('ok')});
+    if(!('ok' in b.dataset))b.classList.add('no');
+    why.hidden=false;
+  });
+});
+</script>
+</body>
+</html>
