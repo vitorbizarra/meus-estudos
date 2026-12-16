@@ -221,11 +221,11 @@ else:
 <h3>4. Contra o esquecimento: separe estado de memória</h3>
 <ul>
 <li><strong>Estado</strong> é o que aconteceu nesta tarefa. Acima, é a lista <code>mensagens</code>, que vai inteira a cada volta. Salve-a se a tarefa precisar sobreviver a uma queda.</li>
-<li><strong>Memória</strong> é o que vale para a próxima conversa, como “Bruno calça 42”. Ela fica fora do contexto, em um banco ou arquivo, e só volta quando for útil. Veja <a href="../memoria-de-agentes/lesson.html">Memória de agentes</a>.</li>
+<li><strong>Memória</strong> é o que vale para a próxima conversa, como “Bruno calça 42”. Ela fica fora do contexto, em um banco ou arquivo, e só volta quando for útil. Veja <a href="../03-memoria-de-agentes/lesson.html">Memória de agentes</a>.</li>
 </ul>
 
 <h3>5. Contra a integração repetida: use um protocolo comum</h3>
-<p>O site, o aplicativo interno e o editor de código querem as mesmas ferramentas da loja. Sem um padrão, cada um escreve a própria integração. Com o <strong>MCP</strong> (<em>Model Context Protocol</em>), a loja publica um <strong>servidor</strong>, e qualquer aplicação compatível pergunta o que existe (<code>tools/list</code>) e chama (<code>tools/call</code>). O MCP padroniza a conexão. O ciclo e os freios continuam sendo seus. Veja a lição <a href="../mcp/lesson.html">MCP</a>.</p><div class="tw"><table>
+<p>O site, o aplicativo interno e o editor de código querem as mesmas ferramentas da loja. Sem um padrão, cada um escreve a própria integração. Com o <strong>MCP</strong> (<em>Model Context Protocol</em>), a loja publica um <strong>servidor</strong>, e qualquer aplicação compatível pergunta o que existe (<code>tools/list</code>) e chama (<code>tools/call</code>). O MCP padroniza a conexão. O ciclo e os freios continuam sendo seus. Veja a lição <a href="../02-mcp/lesson.html">MCP</a>.</p><div class="tw"><table>
 <tr><th>Problema</th><th>Correção</th><th>O que ainda sobra</th></tr>
 <tr><td>Promessa sem ação</td><td>Ferramentas descritas com clareza</td><td>O modelo pode escolher a errada</td></tr>
 <tr><td>Caminho imprevisível</td><td>Agent loop</td><td>Mais chamadas, mais custo e demora</td></tr>
