@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Fundamentos de LLM: forma certa não é fato certo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Oxanium:wght@600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#FFFFFF;--subtle:#F5F7F9;
+  --ink:#1B2632;--body:#263444;--muted:#4A5D72;--faint:#677A8E;
+  --line:#E3E8ED;--line2:#CBD3DB;
+  --sand-bg:#FCFAF7;--sand-bd:#E6D5C1;--sand-ink:#5B4630;
+  --term:#5A4BD1;--term-bg:#ECEAFB;
+  --ok:#2F8A5B;--ok-bg:#E3F3EA;--no:#B83A31;--no-bg:#FBE6E3;
+  --blue:#3767A8;--amber:#B87A12;--purple:#5A4BD1;--green:#2F8A5B;--teal:#0E7C86;--sand:#8A6A3F;
+  --back:#C9A96E;
+  --sans:Onest,system-ui,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--body);font:400 16px/1.65 var(--sans)}
+main{max-width:760px;margin:0 auto;padding:48px 16px 80px}
+h1{font-weight:700;font-size:clamp(24px,3.4vw,30px);line-height:1.2;letter-spacing:-.03em;color:var(--ink);margin:0 0 8px;text-wrap:balance}
+.promise{font-size:17px;color:var(--muted);margin:0 0 28px}
+section{margin-top:52px}
+.sec{display:flex;align-items:center;gap:10px;margin:0 0 12px;font:600 12px/1 Oxanium,var(--sans);text-transform:uppercase;letter-spacing:.08em;color:var(--c)}
+.sec i{width:26px;height:26px;border-radius:4px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 12%,transparent)}
+.sec svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+h2{font-weight:600;font-size:20px;line-height:1.3;letter-spacing:-.03em;color:var(--ink);margin:0 0 12px;text-wrap:balance}
+h3{font-weight:600;font-size:16px;color:var(--ink);margin:28px 0 8px}
+p{margin:0 0 14px}
+a{color:var(--blue)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+code{font:400 .88em var(--mono);background:var(--subtle);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+pre{font-variant-ligatures:none;background:#0F161E;color:#D9DFE5;border-radius:4px;padding:16px;overflow-x:auto;font:400 13px/1.6 var(--mono);margin:0 0 14px}
+pre code{background:none;border:0;padding:0;font-size:inherit;color:inherit}
+.fig{margin:20px 0;overflow-x:auto}
+.fig svg{display:block;width:100%;min-width:600px;height:auto}
+svg text{font-family:var(--sans)}
+svg .m{font-family:var(--mono)}
+.panel{border:1px solid var(--line);border-radius:4px;padding:16px;margin:20px 0}
+.panel>b{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-weight:500;color:var(--ink);margin-bottom:10px}
+.panel>b span{font:500 14px var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.panel p{margin:0}
+.panel+.panel{margin-top:-8px}
+.lost{background:var(--no-bg);color:var(--no);border-radius:4px;padding:1px 3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chips span{font:400 14px/1 var(--mono);white-space:pre;padding:7px 8px;border-radius:4px;border:1px solid var(--line2);background:var(--subtle);color:var(--ink)}
+.chips.t span{border-color:color-mix(in srgb,var(--blue) 40%,transparent);background:color-mix(in srgb,var(--blue) 8%,transparent)}
+.key{background:var(--sand-bg);border:1px solid var(--sand-bd);border-radius:4px;padding:16px 18px;margin:24px 0}
+.key strong{display:block;font-weight:600;color:var(--sand-ink);margin-bottom:4px}
+.key p{margin:0}
+.tw{overflow-x:auto;margin:16px 0}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--muted);border-bottom-color:var(--line2)}
+td:first-child{font-weight:500;color:var(--ink)}
+dl{margin:0}
+dl div{padding:12px 0;border-bottom:1px solid var(--line)}
+dt{display:inline-block;font-weight:500;color:var(--term);background:var(--term-bg);border-radius:4px;padding:1px 8px}
+dd{margin:6px 0 0}
+dd small{display:block;font-size:14px;color:var(--faint)}
+.q{border:1px solid var(--line);border-radius:4px;padding:18px;margin:0 0 16px}
+.q>p{font-weight:500;color:var(--ink)}
+.q button{display:block;width:100%;text-align:left;font:500 15px/1.45 var(--sans);color:var(--body);background:var(--bg);border:1px solid var(--line2);border-radius:4px;padding:11px 14px;margin-top:8px;cursor:pointer}
+.q button:hover:enabled{background:var(--subtle)}
+.q button:disabled{cursor:default}
+.q button.ok{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+.q button.no{background:var(--no-bg);border-color:var(--no);color:var(--no)}
+.why{margin:14px 0 0}
+.src{list-style:none;padding:0;margin:0}
+.src li{padding:12px 0;border-bottom:1px solid var(--line)}
+.next{display:inline-block;font-size:13px;font-weight:500;color:var(--ok);background:var(--ok-bg);border-radius:4px;padding:1px 8px;margin-left:6px}
+.note{font-size:14px;color:var(--muted)}
+@media print{
+  main{max-width:none;padding:0}
+  .why{display:block!important}
+  .q,.panel,.fig,pre{break-inside:avoid}
+  pre{background:#fff;color:#1B2632;border:1px solid var(--line2);white-space:pre-wrap}
+  .q button[data-ok]{background:var(--ok-bg);border-color:var(--ok)}
+}
+</style>
+</head>
+<body>
+<main>
+<h1>Fundamentos de LLM: forma certa não é fato certo</h1>
+<p class="promise">Por que um modelo preenche um campo com uma data que ninguém informou, e como receber dados que seu sistema pode usar sem confiar cegamente.</p>
+
+<div class="fig">
+<svg viewBox="0 0 728 206" role="img" aria-label="Mapa: o e-mail do cliente e a instrução entram na janela de contexto. O modelo gera a saída, o código da loja confere e só então grava no banco.">
+<defs><marker id="b" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="s" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--back)"/></marker><marker id="r" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--no)"/></marker></defs><rect x="170" y="10" width="250" height="186" rx="4" fill="var(--sand-bg)" stroke="var(--sand-bd)" stroke-width="1.5"/><text x="186" y="34" font-size="14" font-weight="600" text-anchor="start" fill="var(--sand-ink)">Janela de contexto do LLM</text>
+<rect x="8" y="94" width="112" height="54" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="64" y="126" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Cliente</text>
+<rect x="188" y="48" width="214" height="38" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="295" y="72" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Instrução</text>
+<rect x="188" y="102" width="214" height="38" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="295" y="126" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">E-mail do Bruno</text>
+<rect x="188" y="150" width="214" height="36" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="295" y="173" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Saída gerada</text>
+<rect x="476" y="94" width="112" height="54" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="532" y="126" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Conferência</text>
+<rect x="640" y="94" width="80" height="54" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="680" y="126" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Banco</text>
+<path d="M122 121H186" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)"/>
+<path d="M404 168H532V150" stroke="var(--back)" stroke-width="2" fill="none" marker-end="url(#s)"/>
+<path d="M590 121H638" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)"/>
+</svg>
+</div>
+
+<section>
+<div class="sec" style="--c:var(--blue)"><i><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></i>O cenário</div>
+<h2>Ana quer parar de digitar pedidos de troca</h2>
+<p>Todo dia chegam e-mails como este, e alguém copia os dados para o sistema:</p><div class="panel">
+<b>E-mail do Bruno <span></span></b>
+<p>Oi, o tênis do pedido 48213 chegou apertado. Quero trocar por um número maior. Obrigado, Bruno</p>
+</div>
+
+<p>Ana quer que um LLM faça isso. O sistema espera três campos: <code>pedido</code>, <code>motivo</code> e <code>data_compra</code>. Repare que o e-mail <strong>não diz</strong> a data da compra.</p>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--no)"><i><svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></i>O que quebra</div>
+<h2>A resposta parece pronta, mas o sistema não pode usá-la</h2>
+<p>Ana testa dois prompts diferentes. Estas são as respostas reais do modelo:</p><div class="panel">
+<b>“Liste pedido, motivo e data da compra em JSON” <span>tentativa 1</span></b>
+<p><span class="lost">Aqui está a lista de dados extraídos do e-mail:</span></p><pre><code>[{ "pedido": "48213", "motivo": "Tênis", "data": "2023-04-15" }]</code></pre>
+<p><span class="lost">Este JSON representa o pedido, o motivo e a data da compra fornecida no e-mail.</span></p>
+</div>
+<div class="panel">
+<b>“Responda somente com JSON, com os campos…” <span>tentativa 2</span></b>
+<pre><code>{ "motivo": "Pedido não entregue", "data_compra": "2023-10-15" }</code></pre>
+
+</div>
+
+<p class="note">Respostas geradas para esta lição com o modelo aberto Qwen2.5-0.5B-Instruct, sem sorteio. É um modelo muito pequeno, que erra mais do que os grandes. Mas formato quebrado e fato inventado também aparecem na documentação dos modelos maiores.</p>
+<p>São dois problemas diferentes:</p>
+<ul>
+<li><strong>A forma varia.</strong> Na primeira vez há texto em volta do JSON e o campo se chama <code>data</code>. Na segunda, o campo <code>pedido</code> sumiu. O código que lê a resposta falha.</li>
+<li><strong>O conteúdo é inventado.</strong> O e-mail não traz nenhuma data, e as duas respostas nem combinam entre si. O motivo da segunda também é falso. E nada disso gera erro: <code>2023-10-15</code> é uma data perfeitamente válida.</li>
+</ul>
+<p>O segundo é mais perigoso, porque passa despercebido.</p>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--amber)"><i><svg viewBox="0 0 24 24"><path d="M18 11a7 7 0 1 1-14 0a7 7 0 0 1 14 0M21 21l-4.3-4.3"/></svg></i>Por que quebra</div>
+<h2>O modelo completa texto, ele não consulta fatos</h2>
+<p>Um LLM escreve o próximo pedaço de texto mais plausível, um de cada vez (veja a lição <a href="../tokens-e-inferencia/lesson.html">Tokens e inferência</a>). Depois de <code>"data_compra":</code>, o mais plausível é uma data. Nada nesse processo confere se ela é verdadeira.</p>
+<p>O treinamento reforça isso. Um artigo de 2025 compara o modelo a um estudante numa prova difícil: na dúvida, ele chuta. Os testes usados para avaliar modelos premiam o chute, e não quem admite que não sabe.</p>
+<p>Há ainda um limite físico. O modelo só usa o que aprendeu no treinamento e o que está no texto que recebe agora. A data verdadeira existe, mas em outro lugar:</p>
+<div class="fig">
+<svg viewBox="0 0 728 150" role="img" aria-label="O e-mail e a instrução estão dentro do que o modelo vê. O banco da loja, que tem a data real, está fora, e o modelo não o alcança.">
+<rect x="8" y="10" width="330" height="130" rx="4" fill="var(--sand-bg)" stroke="var(--sand-bd)" stroke-width="1.5"/><text x="24" y="34" font-size="14" font-weight="600" text-anchor="start" fill="var(--sand-ink)">O que o modelo vê</text>
+<rect x="24" y="50" width="140" height="70" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="94" y="81" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Instrução</text><text x="94" y="99" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">pede a data</text>
+<rect x="182" y="50" width="140" height="70" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="252" y="81" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">E-mail</text><text x="252" y="99" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">não tem a data</text>
+<rect x="540" y="50" width="180" height="70" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="630" y="81" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Banco da loja</text><text x="630" y="99" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">tem a data</text>
+<path d="M538 85H342" stroke="var(--no)" stroke-width="2" fill="none" marker-end="url(#r)"/>
+<text x="440" y="74" font-size="13" font-weight="400" text-anchor="middle" fill="var(--no)">nunca chega</text>
+</svg>
+</div>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--purple)"><i><svg viewBox="0 0 24 24"><path d="M20.6 13.4 12 22l-9-9V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01"/></svg></i>O nome técnico</div>
+<h2>Alucinação, janela de contexto e saída estruturada</h2>
+<p><strong>Alucinação</strong> é o texto que o modelo gera com aparência correta, mas que é falso ou não combina com os dados recebidos. <strong>Janela de contexto</strong> é todo o texto que ele pode usar ao responder, incluindo a própria resposta. Ela tem tamanho limitado e funciona como memória de trabalho.</p>
+<p><strong>Saída estruturada</strong> (<em>structured output</em>) é obrigar a resposta a seguir um formato definido por você, o <strong>esquema</strong>: quais campos existem e de que tipo são.</p><div class="key"><strong>A ideia central</strong><p>Saída estruturada garante a forma. Nada garante o fato. Trate a resposta do modelo como um formulário preenchido por um desconhecido: legível, mas a conferir.</p></div>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--green)"><i><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4L15 12l-3-3z"/></svg></i>Como resolver</div>
+<h2>Primeiro a forma, depois o fato</h2>
+<h3>1. Contra a forma que varia: imponha um esquema</h3>
+<p>Em vez de pedir “só JSON, por favor”, envie o esquema junto da chamada. O formato passa a ser garantido pela API, sem texto em volta e sem campo faltando:</p><pre><code>from typing import Literal
+from anthropic import Anthropic
+from pydantic import BaseModel
+
+class Troca(BaseModel):
+    pedido: str | None          # None = o e-mail não informa
+    motivo: Literal["tamanho", "defeito", "arrependimento", "outro"]
+    trecho_do_motivo: str       # frase copiada do e-mail
+
+client = Anthropic()
+resposta = client.messages.parse(
+    model="claude-opus-5-5",
+    max_tokens=1024,
+    system="Extraia os dados do e-mail. Se um dado não estiver no texto, use null.",
+    messages=[{"role": "user", "content": email}],
+    output_format=Troca,
+)
+troca = resposta.parsed_output</code></pre>
+
+<p>A garantia tem duas exceções: se a resposta for cortada pelo limite de tokens ou se o modelo recusar o pedido, o esquema pode não ser cumprido. Verifique o <code>stop_reason</code> antes de usar o resultado.</p>
+
+<h3>2. Contra o chute: dê uma saída honesta</h3>
+<p>Um campo obrigatório do tipo data <strong>força</strong> uma invenção quando a data não existe. Aceitar <code>null</code> e dizer quando usá-lo dá ao modelo o direito de não saber. A documentação da Anthropic diz que essa permissão pode reduzir drasticamente as informações falsas.</p>
+<p>Mas ela não é uma garantia. No modelo pequeno desta lição, acrescentar “se um dado não estiver no e-mail, use null” não mudou nada: ele devolveu a mesma data, <code>2023-10-15</code>.</p>
+
+<h3>3. Contra o dado que falta: não pergunte ao modelo o que o sistema já sabe</h3>
+<p>Por isso <code>data_compra</code> saiu do esquema. Com o número do pedido em mãos, o banco responde com exatidão. Deixe para o modelo só o que exige entender linguagem, como o motivo da troca.</p>
+
+<h3>4. Contra o erro que sobra: confira com código</h3>
+<p>Peça a frase que sustenta a resposta e verifique se ela existe no e-mail. É uma comparação simples de texto:</p><pre><code>def conferir(troca, email):
+    if troca.pedido is None or troca.pedido not in email:
+        return "pedir o número ao cliente"
+    if troca.trecho_do_motivo not in email:
+        return "enviar para uma pessoa"
+    pedido = banco.buscar_pedido(troca.pedido)   # a data vem daqui
+    if pedido is None:
+        return "pedir o número ao cliente"
+    return "ok"</code></pre>
+<div class="tw"><table>
+<tr><th>Problema</th><th>Correção</th><th>O que ainda sobra</th></tr>
+<tr><td>Forma varia</td><td>Esquema na chamada</td><td>Corte e recusa, visíveis no <code>stop_reason</code></td></tr>
+<tr><td>Chute</td><td>Campo aceita <code>null</code></td><td>O modelo ainda pode chutar</td></tr>
+<tr><td>Dado fora da janela</td><td>Buscar no banco com código</td><td>O número do pedido precisa estar certo</td></tr>
+<tr><td>Fato errado</td><td>Conferir o trecho citado</td><td>O trecho pode existir e ser mal interpretado</td></tr>
+</table></div>
+
+<p>A última linha é o limite real: nenhum passo leva o erro a zero. Em produção, decida o que acontece quando o modelo erra. Uma sugestão que alguém aprova tolera mais erro do que um reembolso automático.</p>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--purple)"><i><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></i>Termos</div>
+<dl>
+<div><dt>LLM</dt><dd>Modelo de linguagem que gera texto prevendo um token por vez.<small>Evite: “a IA”</small></dd></div>
+<div><dt>Alucinação</dt><dd>Texto com aparência correta, mas falso ou sem apoio nos dados recebidos.<small>Evite: “mentira”, “bug”</small></dd></div>
+<div><dt>Janela de contexto</dt><dd>Todo o texto que o modelo pode usar ao gerar uma resposta, incluindo ela própria.<small>Evite: “memória do modelo”</small></dd></div>
+<div><dt>Saída estruturada</dt><dd>Resposta obrigada a seguir um formato definido por quem chama o modelo.<small>Evite: “resposta em JSON”</small></dd></div>
+<div><dt>Esquema</dt><dd>A descrição dos campos, tipos e valores aceitos.<small>Evite: “modelo de dados”, que se confunde com o LLM</small></dd></div>
+<div><dt>Ancoragem (grounding)</dt><dd>Apoiar a resposta em um texto fornecido, como uma citação literal.<small>Evite: “treinar com meus dados”</small></dd></div>
+<div><dt>stop_reason</dt><dd>O campo que informa por que a geração parou.<small>Evite: “código de erro”</small></dd></div>
+</dl>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--teal)"><i><svg viewBox="0 0 24 24"><path d="m9 11 3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></i>Teste</div>
+<div class="q"><p>1. Um sistema lê notas fiscais e exige o campo <code>cnpj</code>. Algumas notas estão borradas, e aparecem CNPJs que não existem. O formato está sempre certo. Qual é a primeira correção?</p>
+<button>Usar saída estruturada, para garantir o formato do CNPJ</button>
+<button data-ok>Permitir <code>null</code> no campo e validar o CNPJ com código</button>
+<button>Pedir no prompt: “não invente CNPJs”</button>
+<div class="why" hidden>O formato já está certo, então o problema é o fato. O campo obrigatório força um chute quando a nota está ilegível. Com <code>null</code> existe uma saída honesta, e a validação pega parte dos chutes que sobrarem. Só pedir ajuda pouco, porque não há como conferir.</div></div>
+
+<div class="q"><p>2. Um colega diz: “Ativamos saída estruturada, então podemos gravar direto no banco”. O que falta?</p>
+<button>Nada, a saída estruturada elimina alucinações</button>
+<button>Reduzir a quantidade de campos</button>
+<button data-ok>Conferir os valores, porque só a forma está garantida</button>
+<div class="why" hidden>O esquema garante que existe um campo <code>motivo</code> com um valor da lista. Ele não garante que seja o motivo verdadeiro.</div></div>
+
+<div class="q"><p>3. O assistente precisa informar o saldo de pontos do cliente. Às vezes ele acerta, às vezes inventa. O saldo está no banco e nunca é enviado ao modelo. O que fazer?</p>
+<button data-ok>Buscar o saldo com código e colocá-lo no contexto</button>
+<button>Trocar por um modelo maior, que sabe mais</button>
+<button>Pedir que ele pense com calma antes de responder</button>
+<div class="why" hidden>O saldo está fora da janela de contexto. Nenhum modelo, de qualquer tamanho, pode saber um número que não recebeu. Os acertos eram coincidência.</div></div>
+
+<div class="q"><p>4. Uma extração funciona com contratos curtos. Com os longos, o JSON vem incompleto e a leitura falha, mesmo com esquema. O que verificar primeiro?</p>
+<button>Se o esquema tem campos demais</button>
+<button data-ok>Se o <code>stop_reason</code> é <code>max_tokens</code></button>
+<button>Se o contrato está em outro idioma</button>
+<div class="why" hidden>Resposta cortada no limite de tokens é uma das exceções da garantia. Contratos longos podem gerar saídas longas, e o corte deixa o JSON aberto. Aumente o limite ou divida a extração.</div></div>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--sand)"><i><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></i>Fontes</div>
+<ul class="src">
+<li><a href="https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations">Anthropic, “Reduce hallucinations”</a><span class="next">Leia a seguir</span><br>Técnicas curtas e práticas, com exemplos: permitir “não sei”, citar trechos e verificar. Em inglês.</li>
+<li><a href="https://arxiv.org/abs/2509.04664">Kalai e coautores, “Why Language Models Hallucinate”</a><br>O artigo de 2025 que explica o chute pela forma como os modelos são treinados e avaliados.</li>
+<li><a href="https://platform.claude.com/docs/en/build-with-claude/structured-outputs">Anthropic, “Structured outputs”</a><br>O que o esquema garante e as exceções.</li>
+<li><a href="https://platform.claude.com/docs/en/build-with-claude/context-windows">Anthropic, “Context windows”</a><br>O que entra na janela e o que acontece quando ela enche.</li>
+</ul>
+</section>
+
+</main>
+<script>
+document.querySelectorAll('.q').forEach(q=>{
+  const bs=q.querySelectorAll('button'),why=q.querySelector('.why');
+  why.setAttribute('role','status');
+  bs.forEach(b=>b.onclick=()=>{
+    bs.forEach(x=>{x.disabled=true;if('ok' in x.dataset)x.classList.add('ok')});
+    if(!('ok' in b.dataset))b.classList.add('no');
+    why.hidden=false;
+  });
+});
+</script>
+</body>
+</html>
