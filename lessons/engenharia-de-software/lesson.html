@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Engenharia de software: revisar o que o código supõe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Oxanium:wght@600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#FFFFFF;--subtle:#F5F7F9;
+  --ink:#1B2632;--body:#263444;--muted:#4A5D72;--faint:#677A8E;
+  --line:#E3E8ED;--line2:#CBD3DB;
+  --sand-bg:#FCFAF7;--sand-bd:#E6D5C1;--sand-ink:#5B4630;
+  --term:#5A4BD1;--term-bg:#ECEAFB;
+  --ok:#2F8A5B;--ok-bg:#E3F3EA;--no:#B83A31;--no-bg:#FBE6E3;
+  --blue:#3767A8;--amber:#B87A12;--purple:#5A4BD1;--green:#2F8A5B;--teal:#0E7C86;--sand:#8A6A3F;
+  --back:#C9A96E;
+  --sans:Onest,system-ui,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--body);font:400 16px/1.65 var(--sans)}
+main{max-width:760px;margin:0 auto;padding:48px 16px 80px}
+h1{font-weight:700;font-size:clamp(24px,3.4vw,30px);line-height:1.2;letter-spacing:-.03em;color:var(--ink);margin:0 0 8px;text-wrap:balance}
+.promise{font-size:17px;color:var(--muted);margin:0 0 28px}
+section{margin-top:52px}
+.sec{display:flex;align-items:center;gap:10px;margin:0 0 12px;font:600 12px/1 Oxanium,var(--sans);text-transform:uppercase;letter-spacing:.08em;color:var(--c)}
+.sec i{width:26px;height:26px;border-radius:4px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 12%,transparent)}
+.sec svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+h2{font-weight:600;font-size:20px;line-height:1.3;letter-spacing:-.03em;color:var(--ink);margin:0 0 12px;text-wrap:balance}
+h3{font-weight:600;font-size:16px;color:var(--ink);margin:28px 0 8px}
+p{margin:0 0 14px}
+a{color:var(--blue)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+code{font:400 .88em var(--mono);background:var(--subtle);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+pre{font-variant-ligatures:none;background:#0F161E;color:#D9DFE5;border-radius:4px;padding:16px;overflow-x:auto;font:400 13px/1.6 var(--mono);margin:0 0 14px}
+pre code{background:none;border:0;padding:0;font-size:inherit;color:inherit}
+.fig{margin:20px 0;overflow-x:auto}
+.fig svg{display:block;width:100%;min-width:600px;height:auto}
+svg text{font-family:var(--sans)}
+svg .m{font-family:var(--mono)}
+.panel{border:1px solid var(--line);border-radius:4px;padding:16px;margin:20px 0}
+.panel>b{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-weight:500;color:var(--ink);margin-bottom:10px}
+.panel>b span{font:500 14px var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.panel p{margin:0}
+.panel+.panel{margin-top:-8px}
+.lost{background:var(--no-bg);color:var(--no);border-radius:4px;padding:1px 3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chips span{font:400 14px/1 var(--mono);white-space:pre;padding:7px 8px;border-radius:4px;border:1px solid var(--line2);background:var(--subtle);color:var(--ink)}
+.chips.t span{border-color:color-mix(in srgb,var(--blue) 40%,transparent);background:color-mix(in srgb,var(--blue) 8%,transparent)}
+.key{background:var(--sand-bg);border:1px solid var(--sand-bd);border-radius:4px;padding:16px 18px;margin:24px 0}
+.key strong{display:block;font-weight:600;color:var(--sand-ink);margin-bottom:4px}
+.key p{margin:0}
+.tw{overflow-x:auto;margin:16px 0}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--muted);border-bottom-color:var(--line2)}
+td:first-child{font-weight:500;color:var(--ink)}
+dl{margin:0}
+dl div{padding:12px 0;border-bottom:1px solid var(--line)}
+dt{display:inline-block;font-weight:500;color:var(--term);background:var(--term-bg);border-radius:4px;padding:1px 8px}
+dd{margin:6px 0 0}
+dd small{display:block;font-size:14px;color:var(--faint)}
+.q{border:1px solid var(--line);border-radius:4px;padding:18px;margin:0 0 16px}
+.q>p{font-weight:500;color:var(--ink)}
+.q button{display:block;width:100%;text-align:left;font:500 15px/1.45 var(--sans);color:var(--body);background:var(--bg);border:1px solid var(--line2);border-radius:4px;padding:11px 14px;margin-top:8px;cursor:pointer}
+.q button:hover:enabled{background:var(--subtle)}
+.q button:disabled{cursor:default}
+.q button.ok{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+.q button.no{background:var(--no-bg);border-color:var(--no);color:var(--no)}
+.why{margin:14px 0 0}
+.src{list-style:none;padding:0;margin:0}
+.src li{padding:12px 0;border-bottom:1px solid var(--line)}
+.next{display:inline-block;font-size:13px;font-weight:500;color:var(--ok);background:var(--ok-bg);border-radius:4px;padding:1px 8px;margin-left:6px}
+.note{font-size:14px;color:var(--muted)}
+@media print{
+  main{max-width:none;padding:0}
+  .why{display:block!important}
+  .q,.panel,.fig,pre{break-inside:avoid}
+  pre{background:#fff;color:#1B2632;border:1px solid var(--line2);white-space:pre-wrap}
+  .q button[data-ok]{background:var(--ok-bg);border-color:var(--ok)}
+}
+</style>
+</head>
+<body>
+<main>
+<h1>Engenharia de software: revisar o que o código supõe</h1>
+<p class="promise">Por que um código gerado por IA, limpo e com testes passando, pode reembolsar o mesmo pedido duas vezes, e quais perguntas revelam isso na revisão.</p>
+
+<div class="fig">
+<svg viewBox="0 0 728 204" role="img" aria-label="Mapa: duas requisições chegam pela rede ao mesmo tempo. Duas cópias da API acessam o mesmo banco e chamam o serviço de pagamento.">
+<defs><marker id="b" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="s" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--back)"/></marker><marker id="r" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--no)"/></marker></defs><rect x="252" y="10" width="204" height="184" rx="4" fill="var(--sand-bg)" stroke="var(--sand-bd)" stroke-width="1.5"/><text x="268" y="34" font-size="14" font-weight="600" text-anchor="start" fill="var(--sand-ink)">Código em revisão</text>
+<rect x="8" y="46" width="116" height="46" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="66" y="74" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Bruno</text>
+<rect x="8" y="122" width="116" height="46" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="66" y="141" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Agente</text><text x="66" y="159" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">tenta de novo</text>
+<rect x="272" y="46" width="164" height="46" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="354" y="74" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">API, cópia 1</text>
+<rect x="272" y="122" width="164" height="46" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="354" y="150" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">API, cópia 2</text>
+<rect x="588" y="46" width="132" height="46" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="654" y="74" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Banco</text>
+<rect x="588" y="122" width="132" height="46" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="654" y="150" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Pagamento</text>
+<path d="M126 69H270" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)"/>
+<path d="M126 145H270" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)"/>
+<text x="188" y="112" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">rede</text>
+<path d="M438 60H586" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)"/>
+<path d="M438 154H586" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)"/>
+<path d="M438 78L586 134" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)"/>
+<path d="M438 136L586 80" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)"/>
+</svg>
+</div>
+
+<section>
+<div class="sec" style="--c:var(--blue)"><i><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></i>O cenário</div>
+<h2>Um agente escreve o reembolso da loja</h2>
+<p>Ana pede: “crie a função de reembolso, um pedido só pode ser reembolsado uma vez”. Em um minuto, recebe isto:</p><pre><code>@app.post("/pedidos/{pedido_id}/reembolso")
+def reembolsar(pedido_id: int):
+    pedido = db.um("SELECT status, valor FROM pedidos WHERE id = ?", pedido_id)
+    if pedido.status != "pago":
+        raise HTTPException(409, "Pedido já reembolsado")
+
+    pagamento.devolver(pedido_id, pedido.valor)
+    db.executar("UPDATE pedidos SET status = 'reembolsado' WHERE id = ?", pedido_id)
+    return {"ok": True}</code></pre>
+
+<p>É legível e confere o status antes de devolver o dinheiro. O teste reembolsa, tenta de novo e recebe o erro 409, como esperado. Antes de continuar: <strong>você aprovaria?</strong></p>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--no)"><i><svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></i>O que quebra</div>
+<h2>Duas chamadas ao mesmo tempo, dois reembolsos</h2>
+<p>Bruno toca duas vezes no botão. As duas requisições chegam quase juntas:</p>
+<div class="fig">
+<svg viewBox="0 0 728 252" role="img" aria-label="Linha do tempo: a requisição 1 lê status pago, a requisição 2 também lê pago, a 1 devolve 200 reais e a 2 devolve outros 200.">
+<text x="50" y="22" font-size="13" font-weight="500" text-anchor="middle" fill="var(--muted)">Tempo</text>
+<text x="250" y="22" font-size="14" font-weight="500" text-anchor="middle" fill="var(--muted)">Requisição 1</text>
+<text x="560" y="22" font-size="14" font-weight="500" text-anchor="middle" fill="var(--muted)">Requisição 2</text>
+<path d="M50 36V232" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)"/>
+<rect x="120" y="36" width="260" height="38" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="250" y="60" font-size="14" font-weight="500" text-anchor="middle" fill="var(--ink)">lê o status: pago</text>
+<rect x="430" y="82" width="260" height="38" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="560" y="106" font-size="14" font-weight="500" text-anchor="middle" fill="var(--ink)">lê o status: pago</text>
+<rect x="120" y="128" width="260" height="38" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="250" y="152" font-size="14" font-weight="500" text-anchor="middle" fill="var(--ink)">devolve R$ 200</text>
+<rect x="430" y="174" width="260" height="38" rx="4" fill="var(--no-bg)" stroke="var(--no)"/><text x="560" y="198" font-size="14" font-weight="500" text-anchor="middle" fill="var(--no)">devolve R$ 200 de novo</text>
+<text x="405" y="240" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">as duas marcam o pedido como reembolsado</text>
+</svg>
+</div>
+
+<p>Para conferir, a mesma lógica foi simulada com um banco SQLite: 1.000 pedidos, com duas chamadas disparadas no mesmo instante para cada um, e um registro no lugar do pagamento.</p><div class="panel">
+<b>Pedidos reembolsados duas vezes <span><span class="lost">999 de 1.000</span></span></b>
+<p>Versão original</p>
+</div>
+
+<p>Quando as chamadas coincidem assim, quase sempre dá errado. Na vida real a coincidência é mais rara, o que só torna a falha mais difícil de reproduzir. E existem outras duas no mesmo código:</p>
+<ul>
+<li>O dinheiro sai, mas a conexão cai <strong>antes</strong> do <code>UPDATE</code>. Quem chamou acha que falhou e tenta de novo.</li>
+<li>Qualquer pessoa pode chamar <code>/pedidos/48214/reembolso</code> e reembolsar o pedido de <strong>outra</strong>.</li>
+</ul>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--amber)"><i><svg viewBox="0 0 24 24"><path d="M18 11a7 7 0 1 1-14 0a7 7 0 0 1 14 0M21 21l-4.3-4.3"/></svg></i>Por que quebra</div>
+<h2>O código supõe um mundo que não existe</h2>
+<p>Cada falha vem de uma suposição que ninguém escreveu:</p><div class="tw"><table>
+<tr><th>O código supõe que…</th><th>Na realidade</th></tr>
+<tr><td>ninguém mais mexe no pedido entre a leitura e a gravação</td><td>várias cópias da API atendem ao mesmo tempo</td></tr>
+<tr><td>quem chama sempre recebe a resposta</td><td>a rede falha, e clientes e agentes tentam de novo</td></tr>
+<tr><td>quem chama é o dono do pedido</td><td>o número na URL pode ser trocado por qualquer um</td></tr>
+</table></div>
+
+<p>O teste passou porque vive no mundo ideal: uma chamada por vez, rede perfeita, usuário honesto. E procurar erro linha por linha ajuda pouco, porque <strong>o problema está no que falta</strong>.</p>
+<p>A IA aumenta o volume de código que parece pronto. Escrever ficou barato, então saber o que perguntar ficou mais valioso.</p>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--purple)"><i><svg viewBox="0 0 24 24"><path d="M20.6 13.4 12 22l-9-9V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01"/></svg></i>O nome técnico</div>
+<h2>Condição de corrida, idempotência e autorização por objeto</h2>
+<ul>
+<li><strong>Condição de corrida</strong> (<em>race condition</em>): o resultado depende da ordem em que operações simultâneas se cruzam. Aqui, entre <em>verificar</em> e <em>agir</em> há um intervalo, e outra requisição cabe nele.</li>
+<li><strong>Idempotência:</strong> repetir a mesma operação tem o mesmo efeito de fazê-la uma vez. O reembolso acima não garante isso.</li>
+<li><strong>Autorização por objeto:</strong> conferir se <em>esta</em> pessoa pode agir sobre <em>este</em> pedido. A falta dela, chamada de BOLA, é o primeiro item da lista de riscos de API da OWASP.</li>
+</ul><div class="key"><strong>A ideia central</strong><p>Ao revisar, não pergunte só “este código está certo?”. Pergunte: e se rodar duas vezes ao mesmo tempo? E se a resposta se perder? E se quem chamou não for o dono?</p></div>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--green)"><i><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4L15 12l-3-3z"/></svg></i>Como resolver</div>
+<h2>Uma garantia para cada suposição</h2>
+<h3>1. Contra a corrida: verifique e altere em um só comando</h3>
+<p>Deixe o banco decidir quem chegou primeiro. A condição vai para dentro do <code>UPDATE</code>:</p><pre><code>UPDATE pedidos SET status = 'reembolsando'
+ WHERE id = 48213 AND status = 'pago';
+-- 1 linha alterada: você ganhou, pode continuar
+-- 0 linhas: outra requisição já passou por aqui</code></pre>
+
+<p>No PostgreSQL, a segunda requisição espera a primeira terminar e <strong>confere a condição de novo</strong>. O status não é mais “pago”, então ela altera zero linhas. A simulação, repetida com a condição dentro do <code>UPDATE</code>:</p><div class="panel">
+<b>Pedidos reembolsados duas vezes <span><span style="color:var(--ok)">0 de 1.000</span></span></b>
+<p>Condição no <code>UPDATE</code></p>
+</div>
+
+<p>Colocar só uma transação em volta do código original <strong>não</strong> resolveria. No nível padrão do PostgreSQL, as duas transações ainda poderiam ler “pago”.</p>
+
+<h3>2. Contra a resposta perdida: identifique a operação</h3>
+<p>O serviço de pagamento fica fora do seu banco, e uma transação sua não o alcança. Envie junto uma <strong>chave de idempotência</strong>. Se a mesma chave chegar de novo, um serviço como o Stripe reconhece a repetição e não executa a operação outra vez.</p>
+<p>A chave precisa ser <strong>a mesma em toda tentativa</strong>. Gerar uma nova a cada chamada anula a proteção, e isso é fácil de deixar passar na revisão.</p>
+
+<h3>3. Contra o pedido alheio: confira o dono</h3>
+<p>Estar logado não basta. Use a identidade da sessão, nunca uma enviada pelo cliente, e coloque o dono na própria consulta. As três correções juntas:</p><pre><code>@app.post("/pedidos/{pedido_id}/reembolso")
+def reembolsar(pedido_id: int, cliente = Depends(cliente_logado)):
+    pedido = db.um("SELECT status, valor FROM pedidos WHERE id = ? AND cliente_id = ?",
+                   pedido_id, cliente.id)
+    if pedido is None:
+        raise HTTPException(404)                       # não existe ou não é seu
+
+    ganhou = db.executar("UPDATE pedidos SET status = 'reembolsando' "
+                         "WHERE id = ? AND status = 'pago'", pedido_id)
+    if ganhou == 0:                                    # linhas alteradas
+        raise HTTPException(409, "Reembolso já iniciado")
+
+    concluir_reembolso(pedido_id, pedido.valor)
+    return {"ok": True}
+
+def concluir_reembolso(pedido_id, valor):              # feita para ser repetida
+    pagamento.devolver(pedido_id, valor, chave=f"reembolso-{pedido_id}")
+    db.executar("UPDATE pedidos SET status = 'reembolsado' WHERE id = ?", pedido_id)</code></pre>
+
+<p>E se o servidor cair no meio? O pedido fica em <code>reembolsando</code>. Uma tarefa periódica procura esses casos e chama <code>concluir_reembolso</code> de novo. Como a chave é a mesma, o dinheiro não sai duas vezes. Só respeite o prazo do serviço: na API v1, o Stripe pode descartar chaves depois de 24 horas.</p>
+
+<h3>4. Contra a próxima vez: leve as perguntas para a revisão</h3><div class="tw"><table>
+<tr><th>Área</th><th>Pergunta de revisão</th></tr>
+<tr><td>Concorrência</td><td>O que acontece se duas cópias rodarem esta linha juntas?</td></tr>
+<tr><td>Banco de dados</td><td>A regra é garantida pelo banco ou só pelo código?</td></tr>
+<tr><td>Rede</td><td>E se a chamada expirar depois de ter funcionado?</td></tr>
+<tr><td>Sistemas distribuídos</td><td>E se cair entre um passo e o outro? Quem termina?</td></tr>
+<tr><td>Segurança</td><td>Quem pode chamar isto, e para quais registros?</td></tr>
+<tr><td>System design</td><td>O que acontece com 100 vezes mais pedidos?</td></tr>
+</table></div>
+
+<p>Transforme as respostas em testes, como um que dispara duas chamadas simultâneas e outro que usa o pedido de outra pessoa. Assim, elas valem também para o próximo código gerado. São também o tipo de pergunta útil em uma entrevista de <a href="../system-design/lesson.html">system design</a>.</p><div class="tw"><table>
+<tr><th>Suposição</th><th>Garantia</th><th>O que ainda sobra</th></tr>
+<tr><td>Ninguém mais mexe</td><td>Condição dentro do <code>UPDATE</code></td><td>Regras que envolvem várias linhas podem pedir mais isolamento</td></tr>
+<tr><td>A resposta sempre chega</td><td>Chave de idempotência estável</td><td>O prazo de validade da chave</td></tr>
+<tr><td>Quem chama é o dono</td><td>Dono na consulta</td><td>Repetir a checagem em cada rota</td></tr>
+<tr><td>O servidor não cai</td><td>Status intermediário e tarefa de retomada</td><td>Monitorar pedidos parados</td></tr>
+</table></div>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--purple)"><i><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></i>Termos</div>
+<dl>
+<div><dt>Condição de corrida</dt><dd>Falha em que o resultado depende da ordem de operações simultâneas.<small>Evite: “bug aleatório”</small></dd></div>
+<div><dt>Concorrência</dt><dd>Várias operações em andamento no mesmo período.<small>Evite: “velocidade”</small></dd></div>
+<div><dt>Operação atômica</dt><dd>Operação que acontece inteira ou não acontece.<small>Evite: “operação rápida”</small></dd></div>
+<div><dt>Transação</dt><dd>Um grupo de comandos do banco confirmado ou desfeito em conjunto.<small>Evite: “trava”</small></dd></div>
+<div><dt>Nível de isolamento</dt><dd>O quanto uma transação enxerga das outras que rodam ao mesmo tempo.<small>Evite: “segurança do banco”</small></dd></div>
+<div><dt>Idempotência</dt><dd>Propriedade de ter o mesmo efeito quando repetida.<small>Evite: “evitar duplicados”</small></dd></div>
+<div><dt>Chave de idempotência</dt><dd>Um identificador que permite reconhecer a mesma operação em uma nova tentativa.<small>Evite: “ID do pedido”, que pode ter várias operações</small></dd></div>
+<div><dt>Autorização</dt><dd>A decisão sobre o que uma pessoa identificada pode fazer.<small>Evite: “login”, que é autenticação</small></dd></div>
+<div><dt>BOLA</dt><dd>A falta de checagem de permissão sobre o objeto pedido.<small>Evite: “invasão”</small></dd></div>
+</dl>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--teal)"><i><svg viewBox="0 0 24 24"><path d="m9 11 3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></i>Teste</div>
+<div class="q"><p>1. O código gerado lê o estoque (1 unidade), confere se é maior que zero e depois grava estoque - 1. Dois clientes compram juntos. Qual é a melhor correção?</p>
+<button>Ler o estoque duas vezes antes de gravar</button>
+<button data-ok><code>UPDATE … SET estoque = estoque - 1 WHERE id = ? AND estoque &gt; 0</code>, e conferir as linhas alteradas</button>
+<button>Desativar o botão de compra após o clique</button>
+<div class="why" hidden>Verificar e alterar viram um passo só. Ler de novo apenas diminui o intervalo. O botão ajuda na tela, mas não impede dois clientes diferentes.</div></div>
+
+<div class="q"><p>2. Um agente tem a ferramenta <code>enviar_pix</code>. Às vezes ela expira, e o agente tenta de novo. O que garantir?</p>
+<button data-ok>Uma chave por transferência, repetida em toda tentativa</button>
+<button>Um tempo limite maior</button>
+<button>Uma chave nova a cada tentativa</button>
+<div class="why" hidden>Expirar não quer dizer que falhou. Uma chave estável permite reconhecer a repetição. Com uma chave nova, cada tentativa pode virar outra transferência.</div></div>
+
+<div class="q"><p>3. A rota <code>GET /faturas/{id}</code> exige login. Um usuário troca o número na URL e vê a fatura de outra empresa. O que falta?</p>
+<button>Senhas mais fortes</button>
+<button>Esconder o número da fatura na tela</button>
+<button data-ok>Conferir se a fatura pertence à empresa de quem está logado</button>
+<div class="why" hidden>O login prova quem é a pessoa, não o que ela pode ver. IDs difíceis de adivinhar ajudam, mas não substituem a checagem.</div></div>
+
+<div class="q"><p>4. Um colega diz: “Coloquei tudo em uma transação, então não há condição de corrida”. O que responder?</p>
+<button>Certo, transações rodam uma de cada vez</button>
+<button data-ok>Depende do isolamento. No padrão do PostgreSQL, as duas ainda podem ler o mesmo valor</button>
+<button>Transações só servem para desfazer erros</button>
+<div class="why" hidden>No nível Read Committed, um <code>SELECT</code> comum não bloqueia a outra transação. Use a condição no <code>UPDATE</code>, um <code>SELECT … FOR UPDATE</code> ou o nível Serializable, repetindo a transação em caso de conflito.</div></div>
+
+<div class="q"><p>5. Um agente abre um PR de 900 linhas com todos os testes passando. Por onde começar a revisão?</p>
+<button data-ok>Pelos pontos que gravam dados, movem dinheiro, chamam a rede ou checam permissão</button>
+<button>Pela formatação e pelos nomes</button>
+<button>Aprovar, já que os testes passaram</button>
+<div class="why" hidden>É ali que uma suposição errada causa dano difícil de desfazer. Formatação se automatiza, e os testes só cobrem as situações que alguém imaginou.</div></div>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--sand)"><i><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></i>Fontes</div>
+<ul class="src">
+<li><a href="https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/">Amazon, “Making retries safe with idempotent APIs”</a><span class="next">Leia a seguir</span><br>Como a AWS torna seguras as novas tentativas, com casos difíceis. Em inglês.</li>
+<li><a href="https://www.postgresql.org/docs/current/transaction-iso.html">PostgreSQL, “Transaction Isolation”</a><br>O que cada nível permite e por que o <code>UPDATE</code> confere a condição de novo.</li>
+<li><a href="https://docs.stripe.com/api/idempotent_requests">Stripe, “Idempotent requests”</a><br>Chaves de idempotência em uma API de pagamentos real.</li>
+<li><a href="https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/">OWASP, “Broken Object Level Authorization”</a><br>O risco número 1 de APIs, com cenários e prevenção.</li>
+</ul>
+</section>
+
+</main>
+<script>
+document.querySelectorAll('.q').forEach(q=>{
+  const bs=q.querySelectorAll('button'),why=q.querySelector('.why');
+  why.setAttribute('role','status');
+  bs.forEach(b=>b.onclick=()=>{
+    bs.forEach(x=>{x.disabled=true;if('ok' in x.dataset)x.classList.add('ok')});
+    if(!('ok' in b.dataset))b.classList.add('no');
+    why.hidden=false;
+  });
+});
+</script>
+</body>
+</html>
