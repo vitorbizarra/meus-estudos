@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Evals e observabilidade: saber se melhorou</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Oxanium:wght@600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#FFFFFF;--subtle:#F5F7F9;
+  --ink:#1B2632;--body:#263444;--muted:#4A5D72;--faint:#677A8E;
+  --line:#E3E8ED;--line2:#CBD3DB;
+  --sand-bg:#FCFAF7;--sand-bd:#E6D5C1;--sand-ink:#5B4630;
+  --term:#5A4BD1;--term-bg:#ECEAFB;
+  --ok:#2F8A5B;--ok-bg:#E3F3EA;--no:#B83A31;--no-bg:#FBE6E3;
+  --blue:#3767A8;--amber:#B87A12;--purple:#5A4BD1;--green:#2F8A5B;--teal:#0E7C86;--sand:#8A6A3F;
+  --back:#C9A96E;
+  --sans:Onest,system-ui,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--body);font:400 16px/1.65 var(--sans)}
+main{max-width:760px;margin:0 auto;padding:48px 16px 80px}
+h1{font-weight:700;font-size:clamp(24px,3.4vw,30px);line-height:1.2;letter-spacing:-.03em;color:var(--ink);margin:0 0 8px;text-wrap:balance}
+.promise{font-size:17px;color:var(--muted);margin:0 0 28px}
+section{margin-top:52px}
+.sec{display:flex;align-items:center;gap:10px;margin:0 0 12px;font:600 12px/1 Oxanium,var(--sans);text-transform:uppercase;letter-spacing:.08em;color:var(--c)}
+.sec i{width:26px;height:26px;border-radius:4px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 12%,transparent)}
+.sec svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+h2{font-weight:600;font-size:20px;line-height:1.3;letter-spacing:-.03em;color:var(--ink);margin:0 0 12px;text-wrap:balance}
+h3{font-weight:600;font-size:16px;color:var(--ink);margin:28px 0 8px}
+p{margin:0 0 14px}
+a{color:var(--blue)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+code{font:400 .88em var(--mono);background:var(--subtle);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+pre{font-variant-ligatures:none;background:#0F161E;color:#D9DFE5;border-radius:4px;padding:16px;overflow-x:auto;font:400 13px/1.6 var(--mono);margin:0 0 14px}
+pre code{background:none;border:0;padding:0;font-size:inherit;color:inherit}
+.fig{margin:20px 0;overflow-x:auto}
+.fig svg{display:block;width:100%;min-width:600px;height:auto}
+svg text{font-family:var(--sans)}
+svg .m{font-family:var(--mono)}
+.panel{border:1px solid var(--line);border-radius:4px;padding:16px;margin:20px 0}
+.panel>b{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-weight:500;color:var(--ink);margin-bottom:10px}
+.panel>b span{font:500 14px var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.panel p{margin:0}
+.panel+.panel{margin-top:-8px}
+.lost{background:var(--no-bg);color:var(--no);border-radius:4px;padding:1px 3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chips span{font:400 14px/1 var(--mono);white-space:pre;padding:7px 8px;border-radius:4px;border:1px solid var(--line2);background:var(--subtle);color:var(--ink)}
+.chips.t span{border-color:color-mix(in srgb,var(--blue) 40%,transparent);background:color-mix(in srgb,var(--blue) 8%,transparent)}
+.key{background:var(--sand-bg);border:1px solid var(--sand-bd);border-radius:4px;padding:16px 18px;margin:24px 0}
+.key strong{display:block;font-weight:600;color:var(--sand-ink);margin-bottom:4px}
+.key p{margin:0}
+.tw{overflow-x:auto;margin:16px 0}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--muted);border-bottom-color:var(--line2)}
+td:first-child{font-weight:500;color:var(--ink)}
+dl{margin:0}
+dl div{padding:12px 0;border-bottom:1px solid var(--line)}
+dt{display:inline-block;font-weight:500;color:var(--term);background:var(--term-bg);border-radius:4px;padding:1px 8px}
+dd{margin:6px 0 0}
+dd small{display:block;font-size:14px;color:var(--faint)}
+.q{border:1px solid var(--line);border-radius:4px;padding:18px;margin:0 0 16px}
+.q>p{font-weight:500;color:var(--ink)}
+.q button{display:block;width:100%;text-align:left;font:500 15px/1.45 var(--sans);color:var(--body);background:var(--bg);border:1px solid var(--line2);border-radius:4px;padding:11px 14px;margin-top:8px;cursor:pointer}
+.q button:hover:enabled{background:var(--subtle)}
+.q button:disabled{cursor:default}
+.q button.ok{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+.q button.no{background:var(--no-bg);border-color:var(--no);color:var(--no)}
+.why{margin:14px 0 0}
+.src{list-style:none;padding:0;margin:0}
+.src li{padding:12px 0;border-bottom:1px solid var(--line)}
+.next{display:inline-block;font-size:13px;font-weight:500;color:var(--ok);background:var(--ok-bg);border-radius:4px;padding:1px 8px;margin-left:6px}
+.note{font-size:14px;color:var(--muted)}
+@media print{
+  main{max-width:none;padding:0}
+  .why{display:block!important}
+  .q,.panel,.fig,pre{break-inside:avoid}
+  pre{background:#fff;color:#1B2632;border:1px solid var(--line2);white-space:pre-wrap}
+  .q button[data-ok]{background:var(--ok-bg);border-color:var(--ok)}
+}
+</style>
+</head>
+<body>
+<main>
+<h1>Evals e observabilidade: saber se melhorou</h1>
+<p class="promise">Por que testar o caso que falhou não basta, e como descobrir se uma mudança de prompt, modelo ou ferramenta ajudou ou quebrou o resto.</p>
+
+<div class="fig">
+<svg viewBox="0 0 728 210" role="img" aria-label="Mapa: uma mudança passa pelos evals antes de ir para produção. Em produção, os traces registram cada execução. As falhas viram novos casos de teste.">
+<defs><marker id="b" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="s" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--back)"/></marker><marker id="r" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--no)"/></marker></defs><rect x="150" y="10" width="176" height="118" rx="4" fill="var(--sand-bg)" stroke="var(--sand-bd)" stroke-width="1.5"/><text x="166" y="34" font-size="14" font-weight="600" text-anchor="start" fill="var(--sand-ink)">Evals</text>
+<rect x="540" y="10" width="180" height="118" rx="4" fill="var(--sand-bg)" stroke="var(--sand-bd)" stroke-width="1.5"/><text x="556" y="34" font-size="14" font-weight="600" text-anchor="start" fill="var(--sand-ink)">Observabilidade</text>
+<rect x="8" y="56" width="96" height="54" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="56" y="88" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Mudança</text>
+<rect x="168" y="56" width="140" height="54" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="238" y="88" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Casos de teste</text>
+<rect x="378" y="56" width="110" height="54" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="433" y="88" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Produção</text>
+<rect x="558" y="56" width="144" height="54" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="630" y="88" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Traces</text>
+<path d="M106 83H166" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)"/>
+<path d="M310 83H376" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)"/>
+<path d="M490 83H556" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)"/>
+<path d="M630 112V180H238V114" stroke="var(--back)" stroke-width="2" fill="none" marker-end="url(#s)"/>
+<rect x="330" y="166" width="206" height="28" fill="var(--bg)"/>
+<text x="433" y="185" font-size="14" font-weight="400" text-anchor="middle" fill="var(--sand)">falhas viram novos casos</text>
+</svg>
+</div>
+
+<section>
+<div class="sec" style="--c:var(--blue)"><i><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></i>O cenário</div>
+<h2>Ana ajusta o prompt que distribui as mensagens</h2>
+<p>Toda mensagem do atendimento é classificada em uma de quatro filas: <strong>troca</strong>, <strong>entrega</strong>, <strong>pagamento</strong> ou <strong>conta</strong>. Um LLM faz isso com um prompt curto, a versão 1.</p>
+<p>Um dia, <em>“O sapato ficou apertado, como faço?”</em> vai para a fila errada. Ana acrescenta uma frase e cria a versão 2: “Se o produto não serviu ou veio errado, a categoria é troca”.</p>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--no)"><i><svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></i>O que quebra</div>
+<h2>A correção não corrige e ainda quebra outra coisa</h2>
+<p>A mudança parece óbvia demais para dar errado. Desta vez, porém, Ana roda as duas versões com 16 mensagens cuja fila certa ela já conhece:</p><div class="tw"><table>
+<tr><th>Mensagem</th><th>Versão 1</th><th>Versão 2</th></tr>
+<tr><td>O sapato ficou apertado, como faço?</td><td><span class="lost">errado</span></td><td><span class="lost">errado</span></td></tr>
+<tr><td>Quero trocar o tênis por um número maior</td><td><span style="color:var(--ok);font-weight:500">certo</span></td><td><span class="lost">errado</span></td></tr>
+<tr><td>Como apago meu cadastro?</td><td><span class="lost">errado</span></td><td><span style="color:var(--ok);font-weight:500">certo</span></td></tr>
+<tr><td>Total nas 16</td><td>9 de 16</td><td>9 de 16</td></tr>
+</table></div>
+
+<p>O caso que motivou a mudança continua errado. Um pedido de troca que funcionava <strong>parou de funcionar</strong>. Outro caso, sem relação nenhuma, passou a dar certo. E o total é idêntico.</p>
+<p class="note">Resultados reais, medidos para esta lição com o Qwen2.5-0.5B-Instruct, sem sorteio. É um modelo muito pequeno, e num modelo grande os efeitos tendem a ser mais discretos.</p>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--amber)"><i><svg viewBox="0 0 24 24"><path d="M18 11a7 7 0 1 1-14 0a7 7 0 0 1 14 0M21 21l-4.3-4.3"/></svg></i>Por que quebra</div>
+<h2>Uma instrução pode mudar todas as respostas, não só uma</h2>
+<p>Em código comum, um <code>if</code> novo afeta só o caminho dele. Num prompt, cada palavra influencia a geração inteira. Não dá para prever pela leitura o que vai mudar.</p>
+<p>O jeito habitual de testar esconde isso: você experimenta o caso que falhou, dois ou três que vêm à cabeça, e publica. A quebra aparece dias depois, como reclamação.</p>
+<p>E mesmo com a reclamação em mãos, falta uma peça. O cliente diz “o bot errou”. Em um sistema com busca, ferramentas e várias chamadas, <strong>em qual passo</strong> foi?</p>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--purple)"><i><svg viewBox="0 0 24 24"><path d="M20.6 13.4 12 22l-9-9V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01"/></svg></i>O nome técnico</div>
+<h2>Eval, regressão e trace</h2>
+<p>Um <strong>eval</strong> é um teste para um sistema de IA: uma entrada, a resposta do sistema e uma regra que decide se ela está boa. Um caso que funcionava e parou é uma <strong>regressão</strong>.</p>
+<p><strong>Observabilidade</strong> é conseguir entender, de fora, o que aconteceu em cada execução real. Para quem faz IA, a peça central é o <strong>trace</strong>: o caminho completo de uma requisição, dividido em <strong>spans</strong>, um por operação, com início, fim e detalhes.</p><div class="key"><strong>A ideia central</strong><p>Evals dizem se a mudança melhorou o sistema, antes de publicar. Traces mostram por que ele falhou, depois de publicar. Cada falha real vira um novo caso de teste.</p></div>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--green)"><i><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4L15 12l-3-3z"/></svg></i>Como resolver</div>
+<h2>Do palpite à medição</h2>
+<h3>1. Contra a surpresa: monte uma lista de casos e rode sempre</h3>
+<p>Comece pequeno. A Anthropic considera que 20 a 50 tarefas simples, tiradas de falhas reais, já são um ótimo começo. Inclua casos dos dois lados: mensagens que <strong>devem</strong> ir para troca e mensagens que <strong>não devem</strong>.</p><pre><code>casos = [
+    ("O sapato ficou apertado, como faço?", "troca"),
+    ("Quero trocar o tênis por um número maior", "troca"),
+    ("Como apago meu cadastro?", "conta"),
+    # ...
+]
+
+def avaliar(prompt):
+    return {msg: classificar(prompt, msg) == certa for msg, certa in casos}
+
+antes, depois = avaliar(prompt_v1), avaliar(prompt_v2)
+print("acertos:", sum(antes.values()), "-&gt;", sum(depois.values()))
+print("quebrou:", [m for m in antes if antes[m] and not depois[m]])</code></pre>
+
+<h3>2. Contra o total enganoso: olhe caso por caso</h3>
+<p>A última linha do código é a mais importante. Ana escreve a versão 3, com uma descrição de cada fila, e compara as duas com a versão 1:</p>
+<div class="fig">
+<svg viewBox="0 0 728 132" role="img" aria-label="Versão 1: 9 de 16. Versão 2: 9 de 16, com 1 caso quebrado. Versão 3: 12 de 16, com 1 caso quebrado.">
+<text x="8" y="29" font-size="14" font-weight="400" text-anchor="start" fill="var(--ink)">Versão 1</text><rect x="90" y="14" width="225" height="20" rx="2" fill="var(--blue)" opacity="0.45"/><text class="m" x="327" y="29" font-size="14" font-weight="400" text-anchor="start" fill="var(--body)">9 de 16</text><text x="720" y="29" font-size="13" font-weight="400" text-anchor="end" fill="var(--muted)">ponto de partida</text>
+<text x="8" y="69" font-size="14" font-weight="400" text-anchor="start" fill="var(--ink)">Versão 2</text><rect x="90" y="54" width="225" height="20" rx="2" fill="var(--blue)" opacity="0.45"/><text class="m" x="327" y="69" font-size="14" font-weight="400" text-anchor="start" fill="var(--body)">9 de 16</text><text x="720" y="69" font-size="13" font-weight="400" text-anchor="end" fill="var(--no)">quebrou 1 que funcionava</text>
+<text x="8" y="109" font-size="14" font-weight="400" text-anchor="start" fill="var(--ink)">Versão 3</text><rect x="90" y="94" width="300" height="20" rx="2" fill="var(--blue)" opacity="1"/><text class="m" x="402" y="109" font-size="14" font-weight="400" text-anchor="start" fill="var(--body)">12 de 16</text><text x="720" y="109" font-size="13" font-weight="400" text-anchor="end" fill="var(--no)">quebrou 1 que funcionava</text>
+</svg>
+</div>
+
+<p>A versão 3 vai melhor, e mesmo assim tem uma regressão: <em>“Não consigo entrar no site”</em> foi para entrega. Agora Ana decide sabendo disso. E o sapato apertado segue errado nas três, um sinal de que talvez valha testar outro modelo em vez de mais uma frase.</p>
+
+<h3>3. Contra a nota injusta: escolha o avaliador certo</h3><div class="tw"><table>
+<tr><th>Avaliador</th><th>Use quando</th><th>Cuidado</th></tr>
+<tr><td>Código</td><td>Há resposta exata: fila, valor, registro no banco</td><td>Rejeita variações válidas</td></tr>
+<tr><td>Outro LLM</td><td>É preciso julgar tom, clareza ou apoio nas fontes</td><td>Precisa ser comparado com notas de pessoas</td></tr>
+<tr><td>Pessoa</td><td>É preciso definir o que é bom ou calibrar o LLM</td><td>Lento e caro</td></tr>
+</table></div>
+
+<p>Prefira código sempre que possível. Em agentes, avalie o <strong>resultado final</strong>, não a frase: a pergunta é se a troca existe no banco, e não se o bot disse “troca feita”.</p>
+<p>Como as respostas variam entre execuções, rode cada caso mais de uma vez. Um agente que acerta 75% das vezes só acerta três seguidas em cerca de 42% dos casos (0,75³). Para quem atende clientes, é esse segundo número que importa.</p>
+
+<h3>4. Contra o “o bot errou”: registre um trace por requisição</h3>
+<p>Um cliente reclama que a resposta demorou e veio com a data errada. O trace mostra cada passo:</p>
+<div class="fig">
+<svg viewBox="0 0 728 240" role="img" aria-label="Trace de 3,4 segundos: busca 0,2; primeira chamada ao LLM 1,1; consultar_pedido 1,3, com a data antiga; segunda chamada ao LLM 0,8.">
+<text x="8" y="29" font-size="14" font-weight="500" text-anchor="start" fill="var(--ink)">responder</text><rect x="150" y="14" width="493" height="20" rx="2" fill="var(--line2)" opacity="1"/><text class="m" x="720" y="29" font-size="13" font-weight="400" text-anchor="end" fill="var(--body)">3,4 s</text>
+<text x="8" y="71" font-size="14" font-weight="400" text-anchor="start" fill="var(--ink)">busca</text><rect x="150" y="56" width="29" height="20" rx="2" fill="var(--blue)" opacity="1"/><text class="m" x="720" y="71" font-size="13" font-weight="400" text-anchor="end" fill="var(--body)">0,2 s</text>
+<text x="8" y="113" font-size="14" font-weight="400" text-anchor="start" fill="var(--ink)">LLM, 1ª chamada</text><rect x="179" y="98" width="159.5" height="20" rx="2" fill="var(--blue)" opacity="1"/><text class="m" x="720" y="113" font-size="13" font-weight="400" text-anchor="end" fill="var(--body)">1,1 s</text>
+<text x="8" y="155" font-size="14" font-weight="400" text-anchor="start" fill="var(--ink)">consultar_pedido</text><rect x="338.5" y="140" width="188.5" height="20" rx="2" fill="var(--no)" opacity="1"/><text class="m" x="720" y="155" font-size="13" font-weight="400" text-anchor="end" fill="var(--body)">1,3 s</text>
+<text x="8" y="197" font-size="14" font-weight="400" text-anchor="start" fill="var(--ink)">LLM, 2ª chamada</text><rect x="527" y="182" width="116" height="20" rx="2" fill="var(--blue)" opacity="1"/><text class="m" x="720" y="197" font-size="13" font-weight="400" text-anchor="end" fill="var(--body)">0,8 s</text>
+<text x="8" y="230" font-size="14" font-weight="400" text-anchor="start" fill="var(--no)">consultar_pedido devolveu a data antiga: o erro não foi do modelo.</text>
+</svg>
+</div>
+
+<p class="note">Trace ilustrativo.</p>
+<p>O passo mais lento e o dado errado são o mesmo, e não é o LLM. Sem o trace, Ana passaria a tarde mexendo no prompt. Guarde em cada span a entrada, a saída, a versão do prompt, o modelo e os tokens, com cuidado para não expor dados pessoais. O <strong>OpenTelemetry</strong> é um padrão aberto para isso.</p>
+
+<h3>5. Contra a melhoria cara: meça três coisas juntas</h3>
+<p>Qualidade sozinha engana. Uma chamada com 2.000 tokens de entrada e 100 de saída no Claude Opus 5.5 custa US$ 0,010 (US$ 4 e US$ 20 por milhão, em dezembro de 2026). Se a nova versão dobra a entrada para ganhar um caso, o custo vai a US$ 0,018. Pode valer a pena, mas é uma escolha, e só aparece se você medir <strong>qualidade, custo e latência</strong> lado a lado.</p><div class="tw"><table>
+<tr><th>Problema</th><th>Correção</th><th>O que ainda sobra</th></tr>
+<tr><td>Regressão invisível</td><td>Evals a cada mudança</td><td>Só cobre os casos da lista</td></tr>
+<tr><td>Total enganoso</td><td>Comparar caso a caso</td><td>Alguém precisa decidir se a troca compensa</td></tr>
+<tr><td>Falha sem explicação</td><td>Traces em produção</td><td>Ler os traces dá trabalho</td></tr>
+<tr><td>Uso real diferente dos testes</td><td>Transformar falhas em casos</td><td>A lista precisa de manutenção</td></tr>
+</table></div>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--purple)"><i><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></i>Termos</div>
+<dl>
+<div><dt>Eval</dt><dd>Um teste que dá uma entrada ao sistema de IA e avalia a saída com uma regra.<small>Evite: “benchmark”, quando é o seu teste</small></dd></div>
+<div><dt>Regressão</dt><dd>Um caso que funcionava e deixou de funcionar após uma mudança.<small>Evite: “bug novo”</small></dd></div>
+<div><dt>Avaliador (grader)</dt><dd>A lógica que decide se uma resposta passou: código, LLM ou pessoa.<small>Evite: “corretor”</small></dd></div>
+<div><dt>LLM como juiz</dt><dd>Um LLM que avalia respostas seguindo critérios escritos.<small>Evite: “autoavaliação”</small></dd></div>
+<div><dt>Trace</dt><dd>O caminho completo de uma requisição, do início ao fim.<small>Evite: “log”</small></dd></div>
+<div><dt>Span</dt><dd>Uma operação dentro do trace, com início, fim e atributos.<small>Evite: “etapa do log”</small></dd></div>
+<div><dt>Latência</dt><dd>O tempo entre o pedido e a resposta.<small>Evite: “lentidão”</small></dd></div>
+<div><dt>Observabilidade</dt><dd>A capacidade de entender o que ocorreu em uma execução pelos seus registros.<small>Evite: “painel de monitoramento”</small></dd></div>
+</dl>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--teal)"><i><svg viewBox="0 0 24 24"><path d="m9 11 3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></i>Teste</div>
+<div class="q"><p>1. Um time troca de modelo. A nota geral sobe de 81% para 84%. O que verificar antes de publicar?</p>
+<button>Nada, a nota subiu</button>
+<button data-ok>Quais casos passavam e agora falham</button>
+<button>Se o modelo novo é mais popular</button>
+<div class="why" hidden>A média pode subir enquanto um fluxo importante quebra. Se os casos perdidos forem todos de cancelamento, 84% pode ser pior do que 81%.</div></div>
+
+<div class="q"><p>2. Um agente de reservas passa em todos os evals, que verificam se a resposta contém “reserva confirmada”. Clientes chegam ao hotel sem reserva. O que está errado?</p>
+<button data-ok>O eval confere a frase, e deveria conferir se a reserva existe no sistema</button>
+<button>O agente precisa de um prompt mais firme</button>
+<button>Faltam mais casos iguais a esses</button>
+<div class="why" hidden>O modelo escreve a frase com facilidade. O que importa é o estado final do sistema.</div></div>
+
+<div class="q"><p>3. Você testa se o assistente faz buscas na web quando precisa. Depois de otimizar, ele busca até para responder “quanto é 2 + 2”. O que faltou?</p>
+<button>Um modelo maior</button>
+<button>Um limite de buscas</button>
+<button data-ok>Casos em que ele <strong>não</strong> deve buscar</button>
+<div class="why" hidden>Testar só um lado empurra o sistema para esse lado. Casos negativos equilibram a medida.</div></div>
+
+<div class="q"><p>4. A latência dobrou desde ontem. O sistema faz uma busca, duas chamadas ao LLM e uma consulta ao CRM. Qual é o primeiro passo?</p>
+<button>Trocar por um modelo mais rápido</button>
+<button data-ok>Comparar os spans de traces de ontem com os de hoje</button>
+<button>Encurtar o prompt</button>
+<div class="why" hidden>O trace mostra qual passo cresceu. Se foi o CRM, mexer no modelo ou no prompt não resolve.</div></div>
+
+<div class="q"><p>5. Um LLM avalia o tom das respostas e aprova 98%. Como saber se a nota é confiável?</p>
+<button>Pedir a opinião de um segundo LLM</button>
+<button>Confiar, porque 98% é alto</button>
+<button data-ok>Comparar uma amostra das notas dele com as de pessoas experientes</button>
+<div class="why" hidden>O avaliador também é um LLM e também erra. A referência é o julgamento humano. Se os dois discordam muito, ajuste os critérios.</div></div>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--sand)"><i><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></i>Fontes</div>
+<ul class="src">
+<li><a href="https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents">Anthropic, “Demystifying evals for AI agents”</a><span class="next">Leia a seguir</span><br>Guia completo: casos, avaliadores e como começar do zero. Em inglês.</li>
+<li><a href="https://opentelemetry.io/docs/concepts/signals/traces/">OpenTelemetry, “Traces”</a><br>O que são traces e spans, com exemplos.</li>
+<li><a href="https://platform.claude.com/docs/en/about-claude/pricing">Anthropic, “Pricing”</a><br>Os preços por token usados na conta de custo.</li>
+</ul>
+</section>
+
+</main>
+<script>
+document.querySelectorAll('.q').forEach(q=>{
+  const bs=q.querySelectorAll('button'),why=q.querySelector('.why');
+  why.setAttribute('role','status');
+  bs.forEach(b=>b.onclick=()=>{
+    bs.forEach(x=>{x.disabled=true;if('ok' in x.dataset)x.classList.add('ok')});
+    if(!('ok' in b.dataset))b.classList.add('no');
+    why.hidden=false;
+  });
+});
+</script>
+</body>
+</html>
