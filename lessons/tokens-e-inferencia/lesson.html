@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Tokens e inferência</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Oxanium:wght@600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#FFFFFF;--subtle:#F5F7F9;
+  --ink:#1B2632;--body:#263444;--muted:#4A5D72;--faint:#677A8E;
+  --line:#E3E8ED;--line2:#CBD3DB;
+  --sand-bg:#FCFAF7;--sand-bd:#E6D5C1;--sand-ink:#5B4630;
+  --term:#5A4BD1;--term-bg:#ECEAFB;
+  --ok:#2F8A5B;--ok-bg:#E3F3EA;--no:#B83A31;--no-bg:#FBE6E3;
+  --blue:#3767A8;--amber:#B87A12;--purple:#5A4BD1;--green:#2F8A5B;--teal:#0E7C86;--sand:#8A6A3F;
+  --back:#C9A96E;
+  --sans:Onest,system-ui,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--body);font:400 16px/1.65 var(--sans)}
+main{max-width:760px;margin:0 auto;padding:48px 16px 80px}
+h1{font-weight:700;font-size:clamp(24px,3.4vw,30px);line-height:1.2;letter-spacing:-.03em;color:var(--ink);margin:0 0 8px;text-wrap:balance}
+.promise{font-size:17px;color:var(--muted);margin:0 0 28px}
+section{margin-top:52px}
+.sec{display:flex;align-items:center;gap:10px;margin:0 0 12px;font:600 12px/1 Oxanium,var(--sans);text-transform:uppercase;letter-spacing:.08em;color:var(--c)}
+.sec i{width:26px;height:26px;border-radius:4px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 12%,transparent)}
+.sec svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+h2{font-weight:600;font-size:20px;line-height:1.3;letter-spacing:-.03em;color:var(--ink);margin:0 0 12px;text-wrap:balance}
+h3{font-weight:600;font-size:16px;color:var(--ink);margin:28px 0 8px}
+p{margin:0 0 14px}
+a{color:var(--blue)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+code{font:400 .88em var(--mono);background:var(--subtle);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+pre{font-variant-ligatures:none;background:#0F161E;color:#D9DFE5;border-radius:4px;padding:16px;overflow-x:auto;font:400 13px/1.6 var(--mono);margin:0 0 14px}
+pre code{background:none;border:0;padding:0;font-size:inherit;color:inherit}
+.fig{margin:20px 0;overflow-x:auto}
+.fig svg{display:block;width:100%;min-width:600px;height:auto}
+svg text{font-family:var(--sans)}
+svg .m{font-family:var(--mono)}
+.panel{border:1px solid var(--line);border-radius:4px;padding:16px;margin:20px 0}
+.panel>b{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-weight:500;color:var(--ink);margin-bottom:10px}
+.panel>b span{font:500 14px var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.panel p{margin:0}
+.panel+.panel{margin-top:-8px}
+.lost{background:var(--no-bg);color:var(--no);border-radius:4px;padding:1px 3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chips span{font:400 14px/1 var(--mono);white-space:pre;padding:7px 8px;border-radius:4px;border:1px solid var(--line2);background:var(--subtle);color:var(--ink)}
+.chips.t span{border-color:color-mix(in srgb,var(--blue) 40%,transparent);background:color-mix(in srgb,var(--blue) 8%,transparent)}
+.key{background:var(--sand-bg);border:1px solid var(--sand-bd);border-radius:4px;padding:16px 18px;margin:24px 0}
+.key strong{display:block;font-weight:600;color:var(--sand-ink);margin-bottom:4px}
+.key p{margin:0}
+.tw{overflow-x:auto;margin:16px 0}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--muted);border-bottom-color:var(--line2)}
+td:first-child{font-weight:500;color:var(--ink)}
+dl{margin:0}
+dl div{padding:12px 0;border-bottom:1px solid var(--line)}
+dt{display:inline-block;font-weight:500;color:var(--term);background:var(--term-bg);border-radius:4px;padding:1px 8px}
+dd{margin:6px 0 0}
+dd small{display:block;font-size:14px;color:var(--faint)}
+.q{border:1px solid var(--line);border-radius:4px;padding:18px;margin:0 0 16px}
+.q>p{font-weight:500;color:var(--ink)}
+.q button{display:block;width:100%;text-align:left;font:500 15px/1.45 var(--sans);color:var(--body);background:var(--bg);border:1px solid var(--line2);border-radius:4px;padding:11px 14px;margin-top:8px;cursor:pointer}
+.q button:hover:enabled{background:var(--subtle)}
+.q button:disabled{cursor:default}
+.q button.ok{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+.q button.no{background:var(--no-bg);border-color:var(--no);color:var(--no)}
+.why{margin:14px 0 0}
+.src{list-style:none;padding:0;margin:0}
+.src li{padding:12px 0;border-bottom:1px solid var(--line)}
+.next{display:inline-block;font-size:13px;font-weight:500;color:var(--ok);background:var(--ok-bg);border-radius:4px;padding:1px 8px;margin-left:6px}
+.note{font-size:14px;color:var(--muted)}
+@media print{
+  main{max-width:none;padding:0}
+  .why{display:block!important}
+  .q,.panel,.fig,pre{break-inside:avoid}
+  pre{background:#fff;color:#1B2632;border:1px solid var(--line2);white-space:pre-wrap}
+  .q button[data-ok]{background:var(--ok-bg);border-color:var(--ok)}
+}
+</style>
+</head>
+<body>
+<main>
+
+<h1>Tokens e inferência</h1>
+<p class="promise">Por que uma resposta de 60 palavras não cabe num limite de 60, e o que isso muda no custo, na velocidade e nos testes do seu sistema.</p>
+
+<div class="fig">
+<svg viewBox="0 0 728 190" role="img" aria-label="Mapa: o cliente fala com o app da loja, que chama o LLM. Dentro da inferência, o tokenizador entrega tokens ao modelo, que gera um token por vez e devolve a resposta ao app.">
+  <defs>
+    <marker id="b" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker>
+    <marker id="s" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--back)"/></marker>
+  </defs>
+  <rect x="338" y="10" width="382" height="170" rx="4" fill="var(--sand-bg)" stroke="var(--sand-bd)" stroke-width="1.5"/>
+  <text x="354" y="34" font-size="14" font-weight="600" fill="var(--sand-ink)">Inferência</text>
+  <g fill="var(--bg)" stroke="var(--line2)">
+    <rect x="8" y="72" width="104" height="56" rx="4"/>
+    <rect x="172" y="72" width="112" height="56" rx="4"/>
+    <rect x="354" y="72" width="124" height="56" rx="4"/>
+    <rect x="568" y="72" width="104" height="56" rx="4"/>
+  </g>
+  <g font-size="15" font-weight="500" fill="var(--ink)" text-anchor="middle">
+    <text x="60" y="105">Cliente</text><text x="228" y="105">App da loja</text>
+    <text x="416" y="105">Tokenizador</text><text x="620" y="105">Modelo</text>
+  </g>
+  <g stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)">
+    <path d="M114 90H170"/><path d="M286 90H352"/><path d="M480 90H566"/>
+  </g>
+  <g stroke="var(--back)" stroke-width="2" fill="none" marker-end="url(#s)">
+    <path d="M170 112H114"/><path d="M352 112H286"/><path d="M566 112H480"/>
+    <path d="M646 70V50H594V70"/>
+  </g>
+  <text x="523" y="80" font-size="13" text-anchor="middle" fill="var(--blue)">tokens</text>
+  <text x="620" y="42" font-size="13" text-anchor="middle" fill="var(--sand)">um por vez</text>
+</svg>
+</div>
+
+<section>
+<div class="sec" style="--c:var(--blue)"><i><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></i>O cenário</div>
+<h2>Ana coloca um LLM no atendimento da loja</h2>
+<p>O cliente pergunta: <em>“Onde está meu pedido?”</em>. O app junta os dados do pedido 48213 (saiu para entrega, chega amanhã), manda tudo para o modelo e mostra a resposta.</p>
+<p>Ana quer respostas de no máximo 60 palavras. A API aceita um limite de tamanho, então ela configura <strong>60</strong>.</p>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--no)"><i><svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></i>O que quebra</div>
+<h2>A resposta tem exatamente 60 palavras e mesmo assim chega cortada</h2>
+<div class="panel">
+<b>O que o cliente recebe <span>limite: 60</span></b>
+<p>Olá! Que bom falar com você. Entendo perfeitamente a sua preocupação com o pedido 48213 e peço desculpas pela demora. Verifiquei aqui no sistema e tenho uma ótima notícia: o seu pedido já saiu para <span class="lost">entrega e a previsão é que ele chegue amanhã. Se precisar de mais alguma coisa, é só me chamar. Estou sempre à disposição para ajudar!</span></p>
+</div>
+<p>O trecho em vermelho nunca foi gerado, e era justamente ele que respondia à pergunta. Ana aumenta o limite, e aparecem mais três problemas:</p>
+<ul>
+<li><strong>Custo.</strong> Ela estimou a conta em 60 unidades por resposta. A cobrança vem por 99.</li>
+<li><strong>Demora.</strong> A versão simpática demora bem mais para terminar do que <em>“Seu pedido 48213 saiu para entrega e chega amanhã.”</em></li>
+<li><strong>Variação.</strong> Com a mesma pergunta e os mesmos dados, na maioria das vezes sai “chega amanhã”. Às vezes sai “chega <strong>hoje</strong>”.</li>
+</ul>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--amber)"><i><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></i>Por que quebra</div>
+<h2>O modelo não trabalha com palavras</h2>
+<p>Ana lê palavras. O modelo recebe e produz <strong>pedaços de texto</strong>. Esta é a resposta curta, vista dos dois jeitos (o <code>·</code> marca um espaço):</p>
+<div class="panel">
+<b>Como Ana conta <span>9 palavras</span></b>
+<div class="chips"><span>Seu</span><span>pedido</span><span>48213</span><span>saiu</span><span>para</span><span>entrega</span><span>e</span><span>chega</span><span>amanhã.</span></div>
+</div>
+<div class="panel">
+<b>Como o modelo conta <span>20 pedaços</span></b>
+<div class="chips t"><span>Se</span><span>u</span><span>·pedido</span><span>·</span><span>4</span><span>8</span><span>2</span><span>1</span><span>3</span><span>·sa</span><span>iu</span><span>·para</span><span>·entrega</span><span>·e</span><span>·che</span><span>ga</span><span>·am</span><span>anh</span><span>ã</span><span>.</span></div>
+</div>
+<p>Repare que <code>·entrega</code> é um pedaço só, mas “amanhã” virou três, e o número do pedido foi quebrado dígito por dígito. A resposta longa tem 60 palavras e <strong>99 pedaços</strong>. O limite de 60 contava pedaços.</p>
+<p>O segundo motivo está na forma de escrever. O modelo não monta a frase inteira para depois entregar. Ele escolhe <strong>um pedaço</strong>, acrescenta ao texto, olha para tudo de novo e escolhe o próximo:</p>
+
+<div class="fig">
+<svg viewBox="0 0 728 262" role="img" aria-label="Ciclo: o texto até agora entra no modelo, que dá uma probabilidade a cada próximo pedaço. O pedaço am, com 57,3 por cento, é escolhido e volta para o fim do texto.">
+  <g fill="var(--subtle)" stroke="var(--line2)">
+    <rect x="8" y="50" width="236" height="76" rx="4"/>
+    <rect x="300" y="60" width="104" height="56" rx="4"/>
+  </g>
+  <text x="126" y="36" font-size="14" font-weight="500" text-anchor="middle" fill="var(--muted)">1. Texto até agora</text>
+  <text class="m" x="126" y="82" font-size="14" text-anchor="middle" fill="var(--ink)">Seu pedido saiu para</text>
+  <text class="m" x="126" y="104" font-size="14" text-anchor="middle" fill="var(--ink)">entrega e chega ▁</text>
+  <text x="352" y="36" font-size="14" font-weight="500" text-anchor="middle" fill="var(--muted)">2. Modelo</text>
+  <text x="352" y="93" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">calcula</text>
+  <rect x="460" y="50" width="260" height="140" rx="4" fill="var(--bg)" stroke="var(--line2)"/>
+  <text x="590" y="36" font-size="14" font-weight="500" text-anchor="middle" fill="var(--muted)">3. Chance de cada próximo</text>
+  <g class="m" font-size="14" fill="var(--ink)">
+    <text class="m" x="474" y="79">·am</text><text class="m" x="474" y="109">·hoje</text><text class="m" x="474" y="139">·à</text><text class="m" x="474" y="169">·na</text>
+  </g>
+  <g fill="var(--blue)">
+    <rect x="528" y="66" width="115" height="16" rx="2"/><rect x="528" y="96" width="32" height="16" rx="2" opacity=".45"/><rect x="528" y="126" width="7" height="16" rx="2" opacity=".45"/><rect x="528" y="156" width="7" height="16" rx="2" opacity=".45"/>
+  </g>
+  <g font-size="13" fill="var(--body)">
+    <text class="m" x="652" y="79">57,3%</text><text class="m" x="569" y="109">15,8%</text><text class="m" x="544" y="139">3,4%</text><text class="m" x="544" y="169">3,4%</text>
+  </g>
+  <g stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)"><path d="M246 88H298"/><path d="M406 88H458"/></g>
+  <path d="M590 192V232H126V128" stroke="var(--back)" stroke-width="2" fill="none" marker-end="url(#s)"/>
+  <rect x="236" y="218" width="244" height="28" fill="var(--bg)"/>
+  <text x="358" y="237" font-size="14" font-weight="500" text-anchor="middle" fill="var(--sand)">4. “·am” entra no fim do texto</text>
+</svg>
+</div>
+<p class="note">Números medidos para esta lição com o modelo aberto Qwen2.5-0.5B-Instruct. Ele recebeu os dados do pedido, com previsão “amanhã”. As contagens de pedaços também são dele.</p>
+<p>Com isso, dá para explicar os outros três sintomas:</p>
+<ul>
+<li><strong>Custo:</strong> a cobrança é por pedaço, e são 99.</li>
+<li><strong>Demora:</strong> cada pedaço exige uma volta no ciclo. São 99 voltas contra 20.</li>
+<li><strong>Variação:</strong> o próximo pedaço é <em>sorteado</em> conforme as chances. <code>·hoje</code> tem 15,8%, então às vezes ele sai, mesmo com “amanhã” nos dados.</li>
+</ul>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--purple)"><i><svg viewBox="0 0 24 24"><path d="M20.6 13.4 12 22l-9-9V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><path d="M7.5 7.5h.01"/></svg></i>O nome técnico</div>
+<h2>Os pedaços são tokens, e o ciclo é a inferência</h2>
+<p>Um <strong>token</strong> é a menor unidade de texto que o modelo processa: uma palavra, parte de uma palavra, um caractere ou até um byte. Quem corta o texto é o <strong>tokenizador</strong>, usando um vocabulário fixo. Palavras raras são montadas com pedaços menores, então nenhum texto fica de fora do vocabulário.</p>
+<p><strong>Inferência</strong> é usar um modelo já treinado para gerar uma saída. Num LLM, ela é o ciclo que você acabou de ver. A geração é <strong>autorregressiva</strong>: cada token gerado vira entrada para escolher o seguinte. Sortear conforme as chances se chama <strong>amostragem</strong>.</p>
+<div class="key"><strong>A ideia central</strong><p>Um LLM escreve um token por vez, e cada token custa dinheiro e uma volta no ciclo. Limite, preço, demora e variação vêm daí.</p></div>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--green)"><i><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4L15 12l-3-3z"/></svg></i>Como resolver</div>
+<h2>Cada correção remove uma parte do problema</h2>
+
+<h3>1. Contra o corte: peça brevidade e deixe folga no limite</h3>
+<p><code>max_tokens</code> é um teto. Ele não pede ao modelo que seja breve, só interrompe a geração, às vezes no meio de uma palavra. Quem controla o tamanho é a instrução. Peça um número de <strong>frases</strong>, porque limites em palavras funcionam pior com quem conta tokens.</p>
+<p>Depois, confira <em>por que</em> a geração parou. Uma resposta cortada volta como sucesso, sem erro HTTP:</p>
+<pre><code>resposta = client.messages.create(
+    model="claude-opus-5-5",
+    max_tokens=1024,  # teto com folga, não meta de tamanho
+    system="Responda em uma frase, direto ao ponto.",
+    messages=[{"role": "user", "content": pergunta}],
+)
+
+if resposta.stop_reason == "max_tokens":
+    tratar_resposta_cortada(resposta)  # não mostre como se estivesse completa
+
+print(resposta.usage.output_tokens)  # o que foi cobrado na saída</code></pre>
+<p class="note">Em modelos que “pensam” antes de responder, esse raciocínio também consome o <code>max_tokens</code>. É mais um motivo para deixar folga.</p>
+
+<h3>2. Contra a conta errada: conte tokens, não palavras</h3>
+<p>Use o contador do modelo que você vai chamar. A contagem muda de um para outro: a resposta longa da Ana tem <strong>99</strong> tokens no Qwen2.5 e <strong>76</strong> no <code>o200k_base</code>, um vocabulário da OpenAI. Na Anthropic, os modelos a partir do Claude 4.7 geram cerca de 30% mais tokens para o mesmo texto do que os anteriores.</p>
+<p>Entrada e saída também têm preços diferentes. No Claude Opus 5.5, são US$ 4 por milhão de tokens de entrada e US$ 20 por milhão de saída, cinco vezes mais. <span class="note">(Preços consultados em dezembro de 2026.)</span></p>
+
+<h3>3. Contra a demora: gere menos e mostre antes</h3>
+<p>Responder em uma frase leva de 99 para 20 tokens, ou seja, um quinto das voltas. O <strong>streaming</strong> ajuda de outro jeito: mostra cada trecho assim que fica pronto. O total de voltas continua igual, mas o cliente começa a ler mais cedo.</p>
+
+<h3>4. Contra a variação: reduza o sorteio, mas não confie nele</h3>
+<p>A <strong>temperatura</strong> ajusta o sorteio. Quando ela é baixa, as chances se concentram no token mais provável:</p>
+<div class="fig">
+<svg viewBox="0 0 728 136" role="img" aria-label="Com temperatura 1, am tem 57,3 por cento e hoje 15,8. Com temperatura 0,3, am tem 98,6 por cento e hoje 1,3.">
+  <g font-size="14" font-weight="500" fill="var(--ink)"><text x="8" y="20">Temperatura 1</text><text x="380" y="20">Temperatura 0,3</text></g>
+  <g font-size="14" fill="var(--ink)"><text class="m" x="8" y="59">·am</text><text class="m" x="8" y="99">·hoje</text><text class="m" x="380" y="59">·am</text><text class="m" x="380" y="99">·hoje</text></g>
+  <g fill="var(--blue)"><rect x="64" y="44" width="126" height="20" rx="2"/><rect x="64" y="84" width="35" height="20" rx="2" opacity=".45"/><rect x="436" y="44" width="217" height="20" rx="2"/><rect x="436" y="84" width="3" height="20" rx="1" opacity=".45"/></g>
+  <g font-size="14" fill="var(--body)"><text class="m" x="200" y="59">57,3%</text><text class="m" x="109" y="99">15,8%</text><text class="m" x="663" y="59">98,6%</text><text class="m" x="449" y="99">1,3%</text></g>
+</svg>
+</div>
+<p>Isso tem dois limites práticos. Mesmo com temperatura 0, a API pode dar saídas diferentes para a mesma entrada. E nem todo modelo aceita o ajuste: a versão <code>2026-10-21</code> da API da Anthropic o removeu e responde com erro 400.</p>
+<p>Por isso, projete contando com a variação. Um teste que exige o texto exato vai falhar de vez em quando. Verifique os <strong>fatos</strong>: a resposta cita 48213? Diz “amanhã”?</p>
+
+<div class="tw"><table>
+<tr><th>Sintoma</th><th>Correção</th><th>O que ainda sobra</th></tr>
+<tr><td>Corte</td><td>Pedir uma frase, dar folga e checar <code>stop_reason</code></td><td>Respostas longas ainda podem bater no teto, mas agora você percebe</td></tr>
+<tr><td>Custo</td><td>Contar com o tokenizador do modelo</td><td>O tamanho da saída só é conhecido no fim</td></tr>
+<tr><td>Demora</td><td>Gerar menos tokens e usar streaming</td><td>A espera até o primeiro token</td></tr>
+<tr><td>Variação</td><td>Baixar a temperatura, se houver, e testar fatos</td><td>O modelo ainda pode errar o fato, tema da lição sobre alucinação</td></tr>
+</table></div>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--purple)"><i><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></i>Termos</div>
+<dl>
+<div><dt>LLM</dt><dd>Modelo de linguagem com muitos parâmetros, treinado em grandes volumes de texto.<small>Evite: “a IA”, “o robô”</small></dd></div>
+<div><dt>Token</dt><dd>A menor unidade de texto que o modelo processa.<small>Evite: “palavra”, “sílaba”</small></dd></div>
+<div><dt>Tokenizador</dt><dd>O componente que converte texto em tokens e tokens em texto.<small>Evite: “separador de palavras”</small></dd></div>
+<div><dt>Vocabulário</dt><dd>A lista fixa de tokens que um modelo conhece.<small>Evite: “dicionário”</small></dd></div>
+<div><dt>Inferência</dt><dd>O uso de um modelo já treinado para gerar uma saída.<small>Evite: “treinamento”, “consulta”</small></dd></div>
+<div><dt>Geração autorregressiva</dt><dd>Geração em que cada token produzido vira entrada para o próximo.<small>Evite: “autocompletar”</small></dd></div>
+<div><dt>Amostragem</dt><dd>A escolha do próximo token por sorteio, conforme as probabilidades.<small>Evite: “aleatoriedade”</small></dd></div>
+<div><dt>Temperatura</dt><dd>O parâmetro que concentra ou espalha as probabilidades antes do sorteio.<small>Evite: “criatividade”</small></dd></div>
+<div><dt>max_tokens</dt><dd>O teto de tokens que uma resposta pode ter.<small>Evite: “tamanho da resposta”</small></dd></div>
+<div><dt>stop_reason</dt><dd>O campo da resposta que informa por que a geração parou.<small>Evite: “código de erro”</small></dd></div>
+<div><dt>Streaming</dt><dd>O envio da resposta em partes, enquanto ela é gerada.<small>Evite: “resposta rápida”</small></dd></div>
+</dl>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--teal)"><i><svg viewBox="0 0 24 24"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></i>Teste</div>
+
+<div class="q"><p>1. Um bot resume contratos. O time configurou <code>max_tokens=300</code> para “forçar resumos curtos”, e vários terminam no meio da frase. Qual é a melhor correção?</p>
+<button>Baixar para 200, para o modelo entender que deve resumir mais</button>
+<button data-ok>Pedir “resuma em 3 frases”, subir o teto e checar o stop_reason</button>
+<button>Trocar o limite de tokens por um limite de palavras no prompt</button>
+<div class="why" hidden>O teto só corta, não avisa ao modelo para ser breve. A instrução em frases controla o tamanho, a folga evita o corte, e o <code>stop_reason</code> revela os casos que sobrarem. Limite em palavras funciona pior, porque o modelo conta tokens.</div></div>
+
+<div class="q"><p>2. Um assistente precisa inverter códigos como <code>RX-7741-BR</code> e erra com frequência. No Qwen2.5, o código vira <code>RX</code> <code>-</code> <code>7</code> <code>7</code> <code>4</code> <code>1</code> <code>-B</code> <code>R</code>. O que explica o erro e o que fazer?</p>
+<button data-ok>O modelo vê blocos como “RX” e “-B”, não letras. Inverta o texto com código</button>
+<button>O modelo não foi treinado com esse produto. Treine-o de novo</button>
+<button>A temperatura está baixa demais. Aumente</button>
+<div class="why" hidden>Para inverter, é preciso enxergar cada caractere, e <code>RX</code> e <code>-B</code> chegam como unidades. Operações com caracteres são triviais e exatas em código comum, então deixe isso fora do modelo.</div></div>
+
+<div class="q"><p>3. Uma tela está lenta. A chamada tem 500 tokens de entrada e 800 de saída. Você só tem tempo para uma mudança. Qual tende a ajudar mais?</p>
+<button>Cortar a entrada de 500 para 250 tokens</button>
+<button>Aumentar o max_tokens</button>
+<button data-ok>Cortar a saída de 800 para 200 tokens</button>
+<div class="why" hidden>Cada token de saída exige uma volta no ciclo, e você elimina 600 voltas. Cortar a entrada também ajuda, mas não remove nenhuma volta. Subir o teto não acelera nada. Nos preços citados, a saída ainda é a parte mais cara.</div></div>
+
+<div class="q"><p>4. Um teste automatizado compara a resposta do bot com um texto fixo. Ele passa quase sempre e falha de vez em quando, sem ninguém ter mudado o código. O que fazer?</p>
+<button>Colocar temperatura 0, o que garante sempre o mesmo texto</button>
+<button data-ok>Verificar os fatos obrigatórios, como o número do pedido e a data</button>
+<button>Rodar o teste de novo até passar</button>
+<div class="why" hidden>O texto varia porque os tokens são sorteados. Nem temperatura 0 garante saídas idênticas, e alguns modelos nem aceitam o parâmetro. Já os fatos precisam estar certos em qualquer redação. Repetir até passar esconde justamente o caso em que sai “hoje”.</div></div>
+
+<div class="q"><p>5. Você vai trocar de modelo. Os prompts ficam iguais e o preço por token também. A conta pode mudar?</p>
+<button data-ok>Sim. Outro tokenizador pode gerar mais ou menos tokens, então é preciso recontar</button>
+<button>Não. Mesmo texto e mesmo preço dão a mesma conta</button>
+<button>Só se os prompts forem em português</button>
+<div class="why" hidden>A conta é preço vezes tokens, e a quantidade depende do tokenizador. A resposta da Ana tem 99 tokens em um e 76 em outro. Isso vale para qualquer idioma. Além disso, o novo modelo pode escrever respostas de outro tamanho.</div></div>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--sand)"><i><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></i>Fontes</div>
+<ul class="src">
+<li><a href="https://github.com/karpathy/minbpe/blob/master/lecture.md">Andrej Karpathy, “LLM Tokenization”</a><span class="next">Leia a seguir</span><br>Texto da aula que constrói um tokenizador do zero e mostra quantas esquisitices dos LLMs vêm dele. Em inglês.</li>
+<li><a href="https://arxiv.org/abs/1508.07909">Sennrich, Haddow e Birch, “Neural Machine Translation of Rare Words with Subword Units”</a><br>O artigo que levou o byte pair encoding para o processamento de linguagem.</li>
+<li><a href="https://huggingface.co/docs/transformers/llm_tutorial">Hugging Face, “Text generation”</a><br>A geração token a token, descrita por quem mantém a biblioteca Transformers.</li>
+<li>Documentação da Anthropic: <a href="https://platform.claude.com/docs/en/about-claude/glossary">glossário</a>, <a href="https://platform.claude.com/docs/en/build-with-claude/token-counting">contagem de tokens</a>, <a href="https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons">stop reasons</a>, <a href="https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-latency">latência</a>, <a href="https://platform.claude.com/docs/en/about-claude/pricing">preços</a> e <a href="https://platform.claude.com/docs/en/about-claude/model-deprecations">parâmetros removidos</a>.</li>
+</ul>
+</section>
+
+</main>
+<script>
+document.querySelectorAll('.q').forEach(q=>{
+  const bs=q.querySelectorAll('button'),why=q.querySelector('.why');
+  why.setAttribute('role','status');
+  bs.forEach(b=>b.onclick=()=>{
+    bs.forEach(x=>{x.disabled=true;if('ok' in x.dataset)x.classList.add('ok')});
+    if(!('ok' in b.dataset))b.classList.add('no');
+    why.hidden=false;
+  });
+});
+</script>
+</body>
+</html>
