@@ -47,6 +47,19 @@ Cada lição é um único arquivo `lesson.html`, sem nada para instalar. As past
 - [Engenharia de software](lessons/07-engenharia-de-software/01-engenharia-de-software/lesson.html): como revisar o que o código gerado por IA supõe.
 - [System design](lessons/07-engenharia-de-software/02-system-design/lesson.html): capacidade, filas e sobrecarga.
 
+### 8. MCP: tópicos avançados
+
+Acompanha o curso [Model Context Protocol: Advanced topics](https://academy.claude.com/courses/model-context-protocol-advanced-topics), da Claude Academy.
+
+- [Sampling](lessons/08-mcp-advanced-topics/01-sampling/lesson.html): o servidor pede ao cliente que use o modelo dele.
+- [Notificações de log e de progresso](lessons/08-mcp-advanced-topics/02-notificacoes/lesson.html): a ferramenta lenta que avisa o que está fazendo.
+- [Roots](lessons/08-mcp-advanced-topics/03-roots/lesson.html): as pastas que o servidor pode tocar.
+- [Mensagens JSON e STDIO](lessons/08-mcp-advanced-topics/04-mensagens-e-stdio/lesson.html): tipos de mensagem, o handshake e o transporte local.
+- [StreamableHTTP](lessons/08-mcp-advanced-topics/05-streamable-http/lesson.html): sessões e streams SSE para o servidor falar por HTTP.
+- [Estado e HTTP stateless](lessons/08-mcp-advanced-topics/06-estado-e-http-stateless/lesson.html): o que o servidor perde para escalar.
+
+O curso descreve o MCP de antes da revisão 2026-07-28 da especificação. Cada lição explica o que mudou nessa revisão.
+
 ## Como cada lição funciona
 
 1. Um **mapa** mostra onde o conceito se encaixa.
