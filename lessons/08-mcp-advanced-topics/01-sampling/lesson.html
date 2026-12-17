@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Sampling: o servidor MCP pede o modelo emprestado</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Oxanium:wght@600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#FFFFFF;--subtle:#F5F7F9;
+  --ink:#1B2632;--body:#263444;--muted:#4A5D72;--faint:#677A8E;
+  --line:#E3E8ED;--line2:#CBD3DB;
+  --sand-bg:#FCFAF7;--sand-bd:#E6D5C1;--sand-ink:#5B4630;
+  --term:#5A4BD1;--term-bg:#ECEAFB;
+  --ok:#2F8A5B;--ok-bg:#E3F3EA;--no:#B83A31;--no-bg:#FBE6E3;
+  --blue:#3767A8;--amber:#B87A12;--purple:#5A4BD1;--green:#2F8A5B;--teal:#0E7C86;--sand:#8A6A3F;
+  --back:#C9A96E;
+  --sans:Onest,system-ui,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--body);font:400 16px/1.65 var(--sans)}
+main{max-width:760px;margin:0 auto;padding:48px 16px 80px}
+h1{font-weight:700;font-size:clamp(24px,3.4vw,30px);line-height:1.2;letter-spacing:-.03em;color:var(--ink);margin:0 0 8px;text-wrap:balance}
+.promise{font-size:17px;color:var(--muted);margin:0 0 28px}
+section{margin-top:52px}
+.sec{display:flex;align-items:center;gap:10px;margin:0 0 12px;font:600 12px/1 Oxanium,var(--sans);text-transform:uppercase;letter-spacing:.08em;color:var(--c)}
+.sec i{width:26px;height:26px;border-radius:4px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 12%,transparent)}
+.sec svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+h2{font-weight:600;font-size:20px;line-height:1.3;letter-spacing:-.03em;color:var(--ink);margin:0 0 12px;text-wrap:balance}
+h3{font-weight:600;font-size:16px;color:var(--ink);margin:28px 0 8px}
+p{margin:0 0 14px}
+a{color:var(--blue)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+code{font:400 .88em var(--mono);background:var(--subtle);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+pre{font-variant-ligatures:none;background:#0F161E;color:#D9DFE5;border-radius:4px;padding:16px;overflow-x:auto;font:400 13px/1.6 var(--mono);margin:0 0 14px}
+pre code{background:none;border:0;padding:0;font-size:inherit;color:inherit}
+.fig{margin:20px 0;overflow-x:auto}
+.fig svg{display:block;width:100%;min-width:600px;height:auto}
+svg text{font-family:var(--sans)}
+svg .m{font-family:var(--mono)}
+.panel{border:1px solid var(--line);border-radius:4px;padding:16px;margin:20px 0}
+.panel>b{display:block;font-weight:500;color:var(--ink);margin-bottom:10px}
+.panel>b span{float:right;margin-left:12px;font:500 14px var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.panel p{margin:0}
+.panel pre{margin:0}
+.panel+.panel{margin-top:-8px}
+.panel.warn{border-color:var(--amber);background:color-mix(in srgb,var(--amber) 6%,transparent)}
+.panel.warn>b{color:var(--amber)}
+.panel.warn p+p{margin-top:10px}
+.lost{background:var(--no-bg);color:var(--no);border-radius:4px;padding:1px 3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.key{background:var(--sand-bg);border:1px solid var(--sand-bd);border-radius:4px;padding:16px 18px;margin:24px 0}
+.key strong{display:block;font-weight:600;color:var(--sand-ink);margin-bottom:4px}
+.key p{margin:0}
+.tw{overflow-x:auto;margin:16px 0}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--muted);border-bottom-color:var(--line2)}
+td:first-child{font-weight:500;color:var(--ink)}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+dl{margin:0}
+dl div{padding:12px 0;border-bottom:1px solid var(--line)}
+dt{display:inline-block;font-weight:500;color:var(--term);background:var(--term-bg);border-radius:4px;padding:1px 8px}
+dd{margin:6px 0 0}
+dd small{display:block;font-size:14px;color:var(--faint)}
+.q{border:1px solid var(--line);border-radius:4px;padding:18px;margin:0 0 16px}
+.q>p{font-weight:500;color:var(--ink)}
+.q button{display:block;width:100%;text-align:left;font:500 15px/1.45 var(--sans);color:var(--body);background:var(--bg);border:1px solid var(--line2);border-radius:4px;padding:11px 14px;margin-top:8px;cursor:pointer}
+.q button:hover:enabled{background:var(--subtle)}
+.q button:disabled{cursor:default}
+.q button.ok{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+.q button.no{background:var(--no-bg);border-color:var(--no);color:var(--no)}
+.why{margin:14px 0 0}
+.src{list-style:none;padding:0;margin:0}
+.src li{padding:12px 0;border-bottom:1px solid var(--line)}
+.next{display:inline-block;font-size:13px;font-weight:500;color:var(--ok);background:var(--ok-bg);border-radius:4px;padding:1px 8px;margin-left:6px}
+.note{font-size:14px;color:var(--muted)}
+@media print{
+  main{max-width:none;padding:0}
+  .why{display:block!important}
+  .q,.panel,.fig,pre{break-inside:avoid}
+  pre{background:#fff;color:#1B2632;border:1px solid var(--line2);white-space:pre-wrap}
+  .q button[data-ok]{background:var(--ok-bg);border-color:var(--ok)}
+}
+</style>
+</head>
+<body>
+<main>
+<h1>Sampling: o servidor MCP pede o modelo emprestado</h1>
+<p class="promise">Por que um servidor que precisa de IA não deveria ter a própria chave de API, e como ele passa a usar o modelo que o cliente já tem.</p>
+
+<div class="fig">
+<svg viewBox="0 0 728 220" role="img" aria-label="Mapa: o host tem o modelo e o cliente MCP. O cliente chama uma ferramenta no servidor da loja, que lê as avaliações. Com sampling, o servidor devolve um pedido ao cliente, que usa o modelo do host.">
+<defs><marker id="b" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="s" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--back)"/></marker></defs>
+<rect x="1" y="10" width="312" height="200" rx="4" fill="none" stroke="var(--line2)"/>
+<text x="16" y="34" font-size="14" font-weight="500" fill="var(--muted)">Host: o painel interno</text>
+<rect x="20" y="92" width="110" height="50" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="75" y="122" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Modelo</text>
+<rect x="180" y="92" width="116" height="50" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="238" y="122" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Cliente MCP</text>
+<path d="M178 117H132" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)"/>
+<rect x="420" y="92" width="140" height="50" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="490" y="113" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Servidor</text><text x="490" y="131" font-size="13" text-anchor="middle" fill="var(--muted)">loja</text>
+<path d="M298 106H418" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)"/>
+<text x="358" y="98" font-size="12" text-anchor="middle" class="m" fill="var(--muted)">tools/call</text>
+<rect x="318" y="150" width="200" height="56" rx="4" fill="var(--sand-bg)" stroke="var(--sand-bd)" stroke-width="1.5"/>
+<text x="418" y="174" font-size="14" font-weight="600" text-anchor="middle" fill="var(--sand-ink)">Sampling</text>
+<text x="418" y="193" font-size="12" text-anchor="middle" class="m" fill="var(--sand-ink)">sampling/createMessage</text>
+<path d="M540 144V178H520" stroke="var(--blue)" stroke-width="2" fill="none"/>
+<path d="M318 178H238V146" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)"/>
+<rect x="612" y="92" width="108" height="50" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="666" y="122" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Avaliações</text>
+<path d="M562 117H610" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)"/>
+</svg>
+</div>
+
+<section>
+<div class="sec" style="--c:var(--blue)"><i><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></i>O cenário</div>
+<h2>Uma ferramenta que precisa de IA para responder</h2>
+<p>Na lição <a href="../../03-agent-engineering/02-mcp/lesson.html">MCP</a>, Ana escreveu o servidor <code>loja</code>. Três aplicativos o usam: o chat do site, o painel interno e o editor de código dos 12 desenvolvedores, onde o servidor roda por stdio na máquina de cada um.</p>
+<p>A equipe de atendimento pede uma ferramenta nova, <code>resumir_avaliacoes</code>. O tênis tamanho 41 tem estas avaliações:</p>
+<div class="panel"><b>Avaliações de <code>tenis-41</code> <span>3 textos</span></b>
+<p>“Ótimo, mas a forma é pequena.” · “Forma pequena, troquei pelo 42.” · “Confortável e leve.”</p></div>
+<p>A resposta desejada é uma frase: “Clientes elogiam o conforto, mas a forma é pequena: peça um número acima.” Um <code>if</code> não escreve isso. A ferramenta precisa de um modelo de linguagem.</p>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--no)"><i><svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></i>O que quebra</div>
+<h2>O servidor ganha a própria conexão com o modelo</h2>
+<p>O caminho óbvio é instalar o SDK da Anthropic no servidor e chamar a API dentro da ferramenta:</p>
+<pre><code>client = anthropic.Anthropic()   # lê ANTHROPIC_API_KEY do ambiente
+resposta = client.messages.create(model="claude-sonnet-5-5", ...)</code></pre>
+<p>Funciona no primeiro teste. Depois aparecem os problemas:</p>
+<div class="fig">
+<svg viewBox="0 0 728 200" role="img" aria-label="O host já tem uma conexão com o modelo. O servidor cria uma segunda conexão, com a própria chave e a própria conta.">
+<defs><marker id="b2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="r2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--no)"/></marker></defs>
+<rect x="1" y="60" width="300" height="130" rx="4" fill="none" stroke="var(--line2)"/>
+<text x="16" y="82" font-size="14" font-weight="500" fill="var(--muted)">Host</text>
+<rect x="20" y="104" width="110" height="50" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="75" y="134" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Cliente MCP</text>
+<rect x="420" y="104" width="140" height="50" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="490" y="125" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Servidor</text><text x="490" y="143" font-size="13" text-anchor="middle" fill="var(--muted)">loja</text>
+<path d="M132 129H418" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b2)"/>
+<text x="275" y="121" font-size="12" text-anchor="middle" class="m" fill="var(--muted)">tools/call</text>
+<rect x="196" y="6" width="180" height="44" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="286" y="26" font-size="14" font-weight="500" text-anchor="middle" fill="var(--ink)">Claude</text><text x="286" y="42" font-size="12" text-anchor="middle" fill="var(--muted)">conta do usuário do host</text>
+<rect x="540" y="6" width="180" height="44" rx="4" fill="var(--no-bg)" stroke="var(--no)"/><text x="630" y="26" font-size="14" font-weight="500" text-anchor="middle" fill="var(--no)">Claude</text><text x="630" y="42" font-size="12" text-anchor="middle" fill="var(--no)">conta da loja, chave própria</text>
+<path d="M75 102V28H194" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b2)"/>
+<path d="M530 102V28H538" stroke="var(--no)" stroke-width="2" fill="none" marker-end="url(#r2)"/>
+</svg>
+</div>
+<ul>
+<li><strong>A chave se espalha.</strong> O servidor roda por stdio no editor de 12 pessoas. A <code>ANTHROPIC_API_KEY</code> da loja precisa estar no arquivo de configuração de cada uma: 12 cópias de um segredo.</li>
+<li><strong>A conta é de quem não usa.</strong> Cada resumo pedido em qualquer um dos três aplicativos é cobrado na conta da loja. Se a loja publicar o servidor para os assistentes dos próprios clientes, cada estranho passa a gastar o dinheiro dela.</li>
+<li><strong>O modelo é escolhido no lugar errado.</strong> O painel foi configurado para usar um modelo barato. O servidor ignora isso e chama sempre <code>claude-sonnet-5-5</code>.</li>
+<li><strong>Ninguém revisa.</strong> O texto que o servidor envia ao modelo, e o que volta, não passam pela tela de ninguém.</li>
+</ul>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--amber)"><i><svg viewBox="0 0 24 24"><path d="M18 11a7 7 0 1 1-14 0a7 7 0 0 1 14 0M21 21l-4.3-4.3"/></svg></i>Por que quebra</div>
+<h2>A conversa só anda em um sentido</h2>
+<p>Até aqui, no MCP quem pergunta é sempre o cliente: <code>tools/list</code>, <code>tools/call</code>. O servidor só responde. Então, quando o servidor precisa de algo que só o host tem, ele não tem como pedir, e acaba duplicando o recurso.</p>
+<p>E o recurso já existe. O host é um aplicativo de IA: ele já tem um modelo, uma chave, uma conta, uma escolha de modelo e uma pessoa olhando a tela. Falta um caminho para o servidor <strong>pedir</strong> ao cliente: “gere este texto para mim”.</p>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--purple)"><i><svg viewBox="0 0 24 24"><path d="M20.6 13.4 12 22l-9-9V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01"/></svg></i>O nome técnico</div>
+<h2>Sampling</h2>
+<p><strong>Sampling</strong> é o recurso do MCP em que o servidor pede ao cliente que gere uma resposta do modelo. O pedido é a mensagem <code>sampling/createMessage</code>, enviada <strong>do servidor para o cliente</strong>, no sentido contrário ao de <code>tools/call</code>. O nome vem de “amostrar” uma saída do modelo.</p>
+<p>O cliente só recebe esses pedidos se declarar, ao iniciar a conexão, que sabe atendê-los:</p>
+<pre><code>{ "capabilities": { "sampling": {} } }</code></pre>
+<p>Este é o caminho completo de um resumo:</p>
+<div class="fig">
+<svg viewBox="0 0 728 300" role="img" aria-label="Sequência: o cliente chama a ferramenta; o servidor envia sampling/createMessage ao cliente; a pessoa aprova; o cliente chama o modelo; o texto volta ao servidor, que devolve o resultado da ferramenta.">
+<defs><marker id="b3" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="s3" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--back)"/></marker></defs>
+<rect x="20" y="6" width="120" height="36" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="80" y="29" font-size="14" font-weight="500" text-anchor="middle" fill="var(--ink)">Pessoa</text>
+<rect x="210" y="6" width="120" height="36" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="270" y="29" font-size="14" font-weight="500" text-anchor="middle" fill="var(--ink)">Cliente</text>
+<rect x="400" y="6" width="120" height="36" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="460" y="29" font-size="14" font-weight="500" text-anchor="middle" fill="var(--ink)">Modelo</text>
+<rect x="590" y="6" width="120" height="36" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="650" y="29" font-size="14" font-weight="500" text-anchor="middle" fill="var(--ink)">Servidor loja</text>
+<path d="M80 42V292M270 42V292M460 42V292M650 42V292" stroke="var(--line2)" stroke-dasharray="3 4"/>
+<path d="M272 70H646" stroke="var(--blue)" stroke-width="2" marker-end="url(#b3)"/><text x="460" y="63" font-size="12" text-anchor="middle" class="m" fill="var(--muted)">1. tools/call resumir_avaliacoes</text>
+<path d="M648 108H274" stroke="var(--blue)" stroke-width="2" marker-end="url(#b3)"/><text x="460" y="101" font-size="12" text-anchor="middle" class="m" fill="var(--muted)">2. sampling/createMessage</text>
+<path d="M268 146H84" stroke="var(--blue)" stroke-width="2" marker-end="url(#b3)"/><text x="176" y="139" font-size="12" text-anchor="middle" fill="var(--muted)">3. revisar o pedido</text>
+<path d="M82 172H266" stroke="var(--back)" stroke-width="2" marker-end="url(#s3)"/><text x="176" y="190" font-size="12" text-anchor="middle" fill="var(--muted)">aprova</text>
+<path d="M272 210H456" stroke="var(--blue)" stroke-width="2" marker-end="url(#b3)"/><text x="364" y="203" font-size="12" text-anchor="middle" fill="var(--muted)">4. chamada ao modelo</text>
+<path d="M458 236H274" stroke="var(--back)" stroke-width="2" marker-end="url(#s3)"/><text x="364" y="253" font-size="12" text-anchor="middle" fill="var(--muted)">texto gerado</text>
+<path d="M272 270H646" stroke="var(--back)" stroke-width="2" marker-end="url(#s3)"/><text x="460" y="287" font-size="12" text-anchor="middle" fill="var(--muted)">5. resultado do sampling</text>
+</svg>
+</div>
+<p>Note que a chamada de ferramenta (1) continua aberta enquanto o sampling (2 a 5) acontece. Só depois o servidor devolve o resultado de <code>tools/call</code> com o resumo.</p>
+<div class="key"><strong>A ideia central</strong><p>Com sampling, o servidor descreve <em>o que</em> quer gerar, e o cliente decide <em>se</em>, <em>com qual modelo</em> e <em>na conta de quem</em>. O servidor fica sem chave, sem conta e sem escolha de modelo.</p></div>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--green)"><i><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4L15 12l-3-3z"/></svg></i>Como resolver</div>
+<h2>Um servidor sem chave e um cliente que decide</h2>
+
+<h3>1. Contra a chave espalhada: o servidor pede, em vez de chamar</h3>
+<p>A ferramenta recebe um <code>Context</code> e usa a sessão dele para mandar o pedido ao cliente. Não há SDK da Anthropic nem chave no servidor:</p>
+<pre><code>from mcp.server.fastmcp import FastMCP, Context
+from mcp.types import SamplingMessage, TextContent, ModelPreferences, ModelHint
+
+mcp = FastMCP("loja")
+AVALIACOES = {"tenis-41": ["Ótimo, mas a forma é pequena.",
+                           "Forma pequena, troquei pelo 42.", "Confortável e leve."]}
+
+@mcp.tool()
+async def resumir_avaliacoes(produto: str, ctx: Context) -&gt; str:
+    """Resume as avaliações de um produto em uma frase."""
+    textos = "\n".join(AVALIACOES[produto])
+    result = await ctx.session.create_message(
+        messages=[SamplingMessage(role="user",
+                  content=TextContent(type="text", text=f"Resuma em uma frase:\n{textos}"))],
+        max_tokens=200,
+        system_prompt="Você resume avaliações de clientes.",
+        model_preferences=ModelPreferences(hints=[ModelHint(name="haiku")], costPriority=0.8),
+    )
+    if result.content.type == "text":
+        return result.content.text
+    raise ValueError("Sampling falhou")</code></pre>
+<p>Este é o pedido que chega ao cliente:</p>
+<div class="panel"><b>Pedido do servidor <span>sampling/createMessage</span></b>
+<pre><code>{ "messages": [{ "role": "user", "content": { "type": "text",
+    "text": "Resuma em uma frase:\nÓtimo, mas a forma é pequena.\n..." } }],
+  "modelPreferences": { "hints": [{ "name": "haiku" }], "costPriority": 0.8 },
+  "systemPrompt": "Você resume avaliações de clientes.",
+  "maxTokens": 200 }</code></pre></div>
+
+<h3>2. Contra a conta errada: o cliente atende com o próprio modelo</h3>
+<p>Do lado do host, o cliente registra uma função que recebe o pedido, chama o modelo que o host já usa e devolve o texto. A chamada sai na conta do host:</p>
+<pre><code>async def sampling_callback(context, params):
+    texto = await chat(params.messages, system=params.systemPrompt,
+                       max_tokens=params.maxTokens)   # o modelo do próprio host
+    return CreateMessageResult(role="assistant", model="claude-haiku-5-5",
+                               content=TextContent(type="text", text=texto))
+
+async with ClientSession(read, write, sampling_callback=sampling_callback) as session:
+    await session.initialize()</code></pre>
+<p>Passar <code>sampling_callback</code> é o que faz o cliente declarar a capacidade <code>sampling</code>. <code>chat</code> é a função que o host já usa para falar com o modelo.</p>
+
+<h3>3. Contra o modelo imposto: o servidor só sugere</h3>
+<p><code>modelPreferences</code> é um conselho, não uma ordem. O cliente faz a escolha final:</p>
+<div class="tw"><table>
+<tr><th>Campo</th><th>O que pede</th></tr>
+<tr><td><code>hints</code></td><td>Trechos de nome de modelo, em ordem de preferência, como <code>"haiku"</code>. O cliente pode trocar por um equivalente de outro fornecedor.</td></tr>
+<tr><td><code>costPriority</code></td><td>De 0 a 1. Quanto maior, mais importa ser barato.</td></tr>
+<tr><td><code>speedPriority</code></td><td>De 0 a 1. Quanto maior, mais importa responder rápido.</td></tr>
+<tr><td><code>intelligencePriority</code></td><td>De 0 a 1. Quanto maior, mais importa ser capaz.</td></tr>
+</table></div>
+
+<h3>4. Contra o pedido sem revisão: uma pessoa pode recusar</h3>
+<p>A especificação diz que deve haver sempre uma pessoa capaz de negar pedidos de sampling. O host deve mostrar o pedido, deixar editar o prompt e mostrar a resposta antes de devolvê-la ao servidor. Também deve limitar quantos pedidos um servidor pode fazer. Sem isso, um servidor de terceiros gasta o seu dinheiro e lê o que o seu modelo responde.</p>
+<p>Quando a pessoa recusa, o cliente devolve um erro e a ferramenta falha. Rodamos os três casos:</p>
+<div class="panel"><b>Cliente aprova <span>isError: false</span></b>
+<p>Clientes elogiam o conforto, mas a forma é pequena: peça um número acima.</p></div>
+<div class="panel"><b>Pessoa recusa (erro <code>-1</code>) <span>isError: true</span></b>
+<p><span class="lost">Error executing tool resumir_avaliacoes: Usuário recusou o pedido de sampling</span></p></div>
+<div class="panel"><b>Cliente sem <code>sampling_callback</code> <span>isError: true</span></b>
+<p><span class="lost">Error executing tool resumir_avaliacoes: Sampling not supported</span></p></div>
+<p>O terceiro caso importa: <code>resumir_avaliacoes</code> só funciona em hosts que oferecem sampling. Escreva na descrição da ferramenta, ou tenha um plano B, como devolver as avaliações sem resumo.</p>
+<p class="note">Saídas acima geradas para esta lição com o SDK Python 1.30.0, a versão 1 usada pelo curso. O cliente de teste não chamou um modelo real: devolveu uma frase fixa para mostrar o caminho das mensagens.</p>
+
+<div class="tw"><table>
+<tr><th>Problema</th><th>Correção</th><th>O que ainda sobra</th></tr>
+<tr><td>Chave em 12 máquinas</td><td>O servidor pede ao cliente</td><td>Nada a guardar no servidor</td></tr>
+<tr><td>Conta da loja paga tudo</td><td>A chamada sai na conta do host</td><td>O host precisa limitar os pedidos</td></tr>
+<tr><td>Modelo imposto</td><td><code>modelPreferences</code> como sugestão</td><td>O resultado varia com o modelo do host</td></tr>
+<tr><td>Ninguém revisa</td><td>Aprovação humana no cliente</td><td>Aprovar tudo sem ler anula a proteção</td></tr>
+<tr><td>Host sem sampling</td><td>Plano B na ferramenta</td><td>Menos qualidade nesses hosts</td></tr>
+</table></div>
+
+<h3>5. Antes de usar: o sampling foi depreciado</h3>
+<div class="panel warn"><b>Protocolo 2026-07-28 <span>deprecated</span></b>
+<p>O curso ensina o MCP como era antes da revisão 2026-07-28. Essa revisão deprecia sampling, roots e logging (SEP-2577). Eles continuam funcionando por pelo menos 12 meses, mas implementações novas não devem adotá-los.</p>
+<p>A recomendação para sampling é integrar o servidor direto com a API do fornecedor do modelo, ou seja, voltar à seção “O que quebra”, agora sabendo os custos. A mesma revisão troca os pedidos que o servidor fazia ao cliente por um <code>InputRequiredResult</code>: o servidor responde “preciso de mais dados”, e o cliente repete o pedido com as respostas.</p></div>
+<p>Para a prova do curso, estude o sampling como descrito aqui. Num projeto novo, consulte a especificação atual.</p>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--purple)"><i><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></i>Termos</div>
+<dl>
+<div><dt>Sampling</dt><dd>Recurso do MCP em que o servidor pede ao cliente que gere uma resposta do modelo.<small>Evite: “o servidor chama o Claude”, pois quem chama é o cliente</small></dd></div>
+<div><dt>sampling/createMessage</dt><dd>A mensagem JSON-RPC que o servidor envia ao cliente com mensagens, prompt de sistema, limite de tokens e preferências.<small>Evite: “tools/call reverso”</small></dd></div>
+<div><dt>Capacidade (capability)</dt><dd>O que um lado declara saber fazer ao iniciar a conexão, como <code>"sampling": {}</code> no cliente.<small>Evite: “permissão”</small></dd></div>
+<div><dt>sampling_callback</dt><dd>A função do cliente, no SDK Python, que recebe cada pedido de sampling e devolve o texto gerado.<small>Evite: “handler do servidor”</small></dd></div>
+<div><dt>modelPreferences</dt><dd>Sugestões do servidor sobre o modelo: nomes em <code>hints</code> e prioridades de custo, velocidade e capacidade, de 0 a 1.<small>Evite: “modelo obrigatório”</small></dd></div>
+<div><dt>Humano no circuito</dt><dd>Uma pessoa que pode ver, editar e negar o pedido e a resposta antes que eles sigam.<small>Evite: “log de auditoria”, que só registra depois</small></dd></div>
+<div><dt>Depreciado</dt><dd>Ainda funciona e está na especificação, mas está marcado para remoção e não deve entrar em código novo.<small>Evite: “removido”</small></dd></div>
+</dl>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--teal)"><i><svg viewBox="0 0 24 24"><path d="m9 11 3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></i>Teste</div>
+<div class="q"><p>1. Você publica um servidor MCP aberto que traduz documentos com um modelo. Mil pessoas o usam por dia. Com sampling, quem paga pelos tokens da tradução?</p>
+<button>Você, dono do servidor</button>
+<button data-ok>Cada host que atende o pedido, com o próprio modelo</button>
+<button>Ninguém: o MCP inclui os tokens</button>
+<div class="why" hidden>O servidor só envia <code>sampling/createMessage</code>. Quem chama o modelo é o cliente, na conta do host. Por isso o curso diz que sampling vale mais para servidores públicos.</div></div>
+
+<div class="q"><p>2. O servidor manda <code>hints: [{"name": "sonnet"}]</code>, mas o host só tem acesso a um modelo de outro fornecedor. O que acontece?</p>
+<button>O pedido falha com erro de modelo</button>
+<button data-ok>O cliente pode usar um modelo equivalente que tenha</button>
+<button>O servidor passa a chamar o Sonnet direto</button>
+<div class="why" hidden>As preferências são conselhos. A especificação permite que o cliente troque a dica por um modelo equivalente de outro fornecedor. A escolha final é do cliente.</div></div>
+
+<div class="q"><p>3. Um colega escreve um <code>sampling_callback</code> que aceita tudo, sem mostrar nada à pessoa, e o conecta a um servidor baixado da internet. Qual é o risco principal?</p>
+<button>O servidor fica mais lento</button>
+<button>O servidor passa a ver a chave de API do host</button>
+<button data-ok>O servidor pode gerar quantos pedidos quiser na conta do host, sem ninguém ver o conteúdo</button>
+<div class="why" hidden>A chave não sai do host, mas o uso sim. Por isso a especificação pede aprovação humana e limite de pedidos no cliente.</div></div>
+
+<div class="q"><p>4. A ferramenta <code>resumir_avaliacoes</code> funciona no painel, mas no chat do site devolve “Sampling not supported”. Por quê?</p>
+<button>O servidor não declarou a capacidade <code>sampling</code></button>
+<button data-ok>O cliente do chat não declarou a capacidade <code>sampling</code></button>
+<button>Faltou a chave de API no chat</button>
+<div class="why" hidden>Quem atende o sampling é o cliente, então é ele que declara a capacidade. Sem ela, o servidor não pode enviar o pedido.</div></div>
+
+<div class="q"><p>5. Você vai começar hoje um servidor MCP novo, para o protocolo 2026-07-28, que precisa resumir textos. O que a especificação recomenda?</p>
+<button>Usar sampling, como o curso ensina</button>
+<button data-ok>Integrar direto com a API do fornecedor do modelo</button>
+<button>Usar roots para acessar o modelo</button>
+<div class="why" hidden>A revisão 2026-07-28 deprecia o sampling e diz que implementações novas não devem adotá-lo. Ele ainda funciona, mas a recomendação é a integração direta, com os custos de chave e conta que vimos.</div></div>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--sand)"><i><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></i>Fontes</div>
+<ul class="src">
+<li><a href="https://academy.claude.com/courses/model-context-protocol-advanced-topics/sampling">Claude Academy, “MCP: Advanced topics”, lição “Sampling”</a><span class="next">Leia a seguir</span><br>A lição do curso, com o servidor de pesquisa e o código em Python. Em seguida vem o “Sampling walkthrough”.</li>
+<li><a href="https://modelcontextprotocol.io/specification/2025-11-25/client/sampling">Model Context Protocol, “Sampling” (2025-11-25)</a><br>A especificação: mensagens, preferências de modelo, uso de ferramentas no sampling, erros e segurança.</li>
+<li><a href="https://modelcontextprotocol.io/specification/2026-07-28/changelog">Model Context Protocol, “Key Changes” (2026-07-28)</a><br>A depreciação de sampling, roots e logging, e o que os substitui.</li>
+<li><a href="https://github.com/modelcontextprotocol/python-sdk/tree/v1.x">MCP Python SDK, versão 1</a><br>A biblioteca usada no curso e no exemplo.</li>
+</ul>
+</section>
+
+</main>
+<script>
+document.querySelectorAll('.q').forEach(q=>{
+  const bs=q.querySelectorAll('button'),why=q.querySelector('.why');
+  why.setAttribute('role','status');
+  bs.forEach(b=>b.onclick=()=>{
+    bs.forEach(x=>{x.disabled=true;if('ok' in x.dataset)x.classList.add('ok')});
+    if(!('ok' in b.dataset))b.classList.add('no');
+    why.hidden=false;
+  });
+});
+</script>
+</body>
+</html>
