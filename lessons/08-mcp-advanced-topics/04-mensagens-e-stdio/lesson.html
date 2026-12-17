@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Mensagens JSON e o transporte STDIO: a conversa por baixo das ferramentas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Oxanium:wght@600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#FFFFFF;--subtle:#F5F7F9;
+  --ink:#1B2632;--body:#263444;--muted:#4A5D72;--faint:#677A8E;
+  --line:#E3E8ED;--line2:#CBD3DB;
+  --sand-bg:#FCFAF7;--sand-bd:#E6D5C1;--sand-ink:#5B4630;
+  --term:#5A4BD1;--term-bg:#ECEAFB;
+  --ok:#2F8A5B;--ok-bg:#E3F3EA;--no:#B83A31;--no-bg:#FBE6E3;
+  --blue:#3767A8;--amber:#B87A12;--purple:#5A4BD1;--green:#2F8A5B;--teal:#0E7C86;--sand:#8A6A3F;
+  --back:#C9A96E;
+  --sans:Onest,system-ui,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--body);font:400 16px/1.65 var(--sans)}
+main{max-width:760px;margin:0 auto;padding:48px 16px 80px}
+h1{font-weight:700;font-size:clamp(24px,3.4vw,30px);line-height:1.2;letter-spacing:-.03em;color:var(--ink);margin:0 0 8px;text-wrap:balance}
+.promise{font-size:17px;color:var(--muted);margin:0 0 28px}
+section{margin-top:52px}
+.sec{display:flex;align-items:center;gap:10px;margin:0 0 12px;font:600 12px/1 Oxanium,var(--sans);text-transform:uppercase;letter-spacing:.08em;color:var(--c)}
+.sec i{width:26px;height:26px;border-radius:4px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 12%,transparent)}
+.sec svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+h2{font-weight:600;font-size:20px;line-height:1.3;letter-spacing:-.03em;color:var(--ink);margin:0 0 12px;text-wrap:balance}
+h3{font-weight:600;font-size:16px;color:var(--ink);margin:28px 0 8px}
+p{margin:0 0 14px}
+a{color:var(--blue)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+code{font:400 .88em var(--mono);background:var(--subtle);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+pre{font-variant-ligatures:none;background:#0F161E;color:#D9DFE5;border-radius:4px;padding:16px;overflow-x:auto;font:400 13px/1.6 var(--mono);margin:0 0 14px}
+pre code{background:none;border:0;padding:0;font-size:inherit;color:inherit}
+.fig{margin:20px 0;overflow-x:auto}
+.fig svg{display:block;width:100%;min-width:600px;height:auto}
+svg text{font-family:var(--sans)}
+svg .m{font-family:var(--mono)}
+.panel{border:1px solid var(--line);border-radius:4px;padding:16px;margin:20px 0}
+.panel>b{display:block;font-weight:500;color:var(--ink);margin-bottom:10px}
+.panel>b span{float:right;margin-left:12px;font:500 14px var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.panel p{margin:0}
+.panel pre{margin:0}
+.panel+.panel{margin-top:-8px}
+.panel.warn{border-color:var(--amber);background:color-mix(in srgb,var(--amber) 6%,transparent)}
+.panel.warn>b{color:var(--amber)}
+.panel.warn p+p{margin-top:10px}
+.lost{background:var(--no-bg);color:var(--no);border-radius:4px;padding:1px 3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.key{background:var(--sand-bg);border:1px solid var(--sand-bd);border-radius:4px;padding:16px 18px;margin:24px 0}
+.key strong{display:block;font-weight:600;color:var(--sand-ink);margin-bottom:4px}
+.key p{margin:0}
+.tw{overflow-x:auto;margin:16px 0}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--muted);border-bottom-color:var(--line2)}
+td:first-child{font-weight:500;color:var(--ink)}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+dl{margin:0}
+dl div{padding:12px 0;border-bottom:1px solid var(--line)}
+dt{display:inline-block;font-weight:500;color:var(--term);background:var(--term-bg);border-radius:4px;padding:1px 8px}
+dd{margin:6px 0 0}
+dd small{display:block;font-size:14px;color:var(--faint)}
+.q{border:1px solid var(--line);border-radius:4px;padding:18px;margin:0 0 16px}
+.q>p{font-weight:500;color:var(--ink)}
+.q button{display:block;width:100%;text-align:left;font:500 15px/1.45 var(--sans);color:var(--body);background:var(--bg);border:1px solid var(--line2);border-radius:4px;padding:11px 14px;margin-top:8px;cursor:pointer}
+.q button:hover:enabled{background:var(--subtle)}
+.q button:disabled{cursor:default}
+.q button.ok{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+.q button.no{background:var(--no-bg);border-color:var(--no);color:var(--no)}
+.why{margin:14px 0 0}
+.src{list-style:none;padding:0;margin:0}
+.src li{padding:12px 0;border-bottom:1px solid var(--line)}
+.next{display:inline-block;font-size:13px;font-weight:500;color:var(--ok);background:var(--ok-bg);border-radius:4px;padding:1px 8px;margin-left:6px}
+.note{font-size:14px;color:var(--muted)}
+@media print{
+  main{max-width:none;padding:0}
+  .why{display:block!important}
+  .q,.panel,.fig,pre{break-inside:avoid}
+  pre{background:#fff;color:#1B2632;border:1px solid var(--line2);white-space:pre-wrap}
+  .q button[data-ok]{background:var(--ok-bg);border-color:var(--ok)}
+}
+</style>
+</head>
+<body>
+<main>
+<h1>Mensagens JSON e o transporte STDIO: a conversa por baixo das ferramentas</h1>
+<p class="promise">Quais tipos de mensagem o MCP troca, por que a primeira conversa precisa ser uma apresentação, e como tudo isso passa por stdin e stdout.</p>
+
+<div class="fig">
+<svg viewBox="0 0 728 200" role="img" aria-label="Mapa: o editor inicia o servidor da loja como um processo. O cliente escreve no stdin do servidor, e o servidor escreve no stdout. Pelas duas vias passam pedidos, respostas e notificações. O stderr fica para logs.">
+<defs><marker id="b" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="s" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--back)"/></marker></defs>
+<rect x="1" y="10" width="220" height="180" rx="4" fill="none" stroke="var(--line2)"/>
+<text x="16" y="34" font-size="14" font-weight="500" fill="var(--muted)">Host: o editor</text>
+<rect x="50" y="76" width="130" height="50" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="115" y="106" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Cliente MCP</text>
+<rect x="276" y="44" width="180" height="120" rx="4" fill="var(--sand-bg)" stroke="var(--sand-bd)" stroke-width="1.5"/>
+<text x="366" y="68" font-size="14" font-weight="600" text-anchor="middle" fill="var(--sand-ink)">Mensagens JSON-RPC</text>
+<text x="366" y="92" font-size="13" text-anchor="middle" fill="var(--sand-ink)">pedido · resposta</text>
+<text x="366" y="110" font-size="13" text-anchor="middle" fill="var(--sand-ink)">erro · notificação</text>
+<text x="366" y="144" font-size="12" text-anchor="middle" class="m" fill="var(--sand-ink)">uma por linha</text>
+<path d="M182 92H274" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)"/><text x="228" y="84" font-size="12" text-anchor="middle" class="m" fill="var(--muted)">stdin</text>
+<path d="M274 116H182" stroke="var(--back)" stroke-width="2" fill="none" marker-end="url(#s)"/><text x="228" y="134" font-size="12" text-anchor="middle" class="m" fill="var(--muted)">stdout</text>
+<path d="M458 92H530" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)"/>
+<path d="M530 116H458" stroke="var(--back)" stroke-width="2" fill="none" marker-end="url(#s)"/>
+<rect x="532" y="76" width="140" height="50" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="602" y="97" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Servidor</text><text x="602" y="115" font-size="13" text-anchor="middle" fill="var(--muted)">processo filho</text>
+<text x="602" y="160" font-size="12" text-anchor="middle" class="m" fill="var(--muted)">stderr: logs</text>
+<path d="M602 128V146" stroke="var(--line2)" stroke-width="1.5"/>
+</svg>
+</div>
+
+<section>
+<div class="sec" style="--c:var(--blue)"><i><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></i>O cenário</div>
+<h2>Testar o servidor sem o editor</h2>
+<p>O editor mostra “servidor loja falhou”, sem detalhes. Ana quer ver o que acontece por baixo. Ela executa o servidor sozinha, num terminal, e escreve à mão a mesma mensagem que viu na lição <a href="../../03-agent-engineering/02-mcp/lesson.html">MCP</a>:</p>
+<pre><code>python server.py
+{"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+ "params": {"name": "exportar_pedidos", "arguments": {"mes": "2026-11"}}}</code></pre>
+<p class="note">No terminal, cada mensagem vai numa única linha. Aqui ela foi quebrada só para caber na página.</p>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--no)"><i><svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></i>O que quebra</div>
+<h2>A ferramenta existe, mas o servidor recusa</h2>
+<p>O servidor respondeu:</p>
+<div class="panel"><b>Resposta do servidor <span>stdout</span></b>
+<pre><code>{"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid request parameters","data":""}}</code></pre></div>
+<p>Os parâmetros estão certos: no editor, essa mesma chamada funciona. E a mensagem de erro não diz o que falta.</p>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--amber)"><i><svg viewBox="0 0 24 24"><path d="M18 11a7 7 0 1 1-14 0a7 7 0 0 1 14 0M21 21l-4.3-4.3"/></svg></i>Por que quebra</div>
+<h2>Faltou a apresentação</h2>
+<p>Antes de qualquer trabalho, cliente e servidor precisam combinar duas coisas: <strong>qual versão do protocolo</strong> vão falar e <strong>o que cada lado sabe fazer</strong>. Sem isso, o servidor não sabe, por exemplo, se pode pedir sampling ao cliente.</p>
+<p>O editor faz esse combinado sozinho, toda vez que inicia o servidor. Ana pulou essa etapa. A especificação diz que a inicialização deve ser a primeira interação, e o servidor recusou um pedido que chegou antes dela.</p>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--purple)"><i><svg viewBox="0 0 24 24"><path d="M20.6 13.4 12 22l-9-9V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01"/></svg></i>O nome técnico</div>
+<h2>Tipos de mensagem, handshake de inicialização e transporte STDIO</h2>
+<p>Toda mensagem do MCP segue o JSON-RPC 2.0 e é de um destes tipos:</p>
+<div class="tw"><table>
+<tr><th>Tipo</th><th>Tem <code>id</code>?</th><th>Recebe resposta?</th><th>Exemplo</th></tr>
+<tr><td>Pedido</td><td>Sim, nunca repetido na sessão</td><td>Sim, exatamente uma</td><td><code>tools/call</code>, <code>initialize</code></td></tr>
+<tr><td>Resposta (result)</td><td>O mesmo do pedido</td><td>Não</td><td>O resultado de <code>tools/call</code></td></tr>
+<tr><td>Erro</td><td>O mesmo do pedido</td><td>Não</td><td>O <code>-32602</code> acima</td></tr>
+<tr><td>Notificação</td><td>Não</td><td>Não, e é proibido responder</td><td><code>notifications/progress</code></td></tr>
+</table></div>
+<p>O curso agrupa assim: pares <strong>pedido e resultado</strong> (como Call Tool, List Prompts, Read Resource, Initialize) e <strong>notificações</strong> (como Progress, Logging Message, Tool List Changed, Resource Updated). E lembra que os dois lados podem enviar pedidos: o servidor também pede, como em sampling e roots.</p>
+<p>A apresentação que faltou é o <strong>handshake de inicialização</strong>, em três mensagens:</p>
+<div class="fig">
+<svg viewBox="0 0 728 190" role="img" aria-label="Sequência: o cliente envia initialize; o servidor responde com versão e capacidades; o cliente envia a notificação initialized. Só depois vêm tools/call e o resto.">
+<defs><marker id="b2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="s2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--back)"/></marker></defs>
+<rect x="100" y="6" width="140" height="36" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="170" y="29" font-size="14" font-weight="500" text-anchor="middle" fill="var(--ink)">Cliente</text>
+<rect x="488" y="6" width="140" height="36" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="558" y="29" font-size="14" font-weight="500" text-anchor="middle" fill="var(--ink)">Servidor</text>
+<path d="M170 42V184M558 42V184" stroke="var(--line2)" stroke-dasharray="3 4"/>
+<path d="M172 72H554" stroke="var(--blue)" stroke-width="2" marker-end="url(#b2)"/><text x="364" y="64" font-size="12" text-anchor="middle" class="m" fill="var(--muted)">1. initialize  (pedido, id 1)</text>
+<path d="M556 108H174" stroke="var(--back)" stroke-width="2" marker-end="url(#s2)"/><text x="364" y="100" font-size="12" text-anchor="middle" class="m" fill="var(--muted)">2. resultado: versão + capacidades</text>
+<path d="M172 144H554" stroke="var(--blue)" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#b2)"/><text x="364" y="136" font-size="12" text-anchor="middle" class="m" fill="var(--muted)">3. notifications/initialized  (sem id)</text>
+<text x="364" y="176" font-size="13" text-anchor="middle" fill="var(--ink)">Só agora: tools/list, tools/call, …</text>
+</svg>
+</div>
+<p>E tudo isso viaja por um <strong>transporte</strong>. No <strong>STDIO</strong>, o cliente inicia o servidor como um processo filho na mesma máquina, escreve mensagens no <code>stdin</code> dele e lê o <code>stdout</code>. Qualquer um dos lados pode escrever a qualquer momento:</p>
+<div class="tw"><table>
+<tr><th>Situação</th><th>Canal</th></tr>
+<tr><td>Cliente pede ao servidor (<code>tools/call</code>)</td><td><code>stdin</code></td></tr>
+<tr><td>Servidor responde ao cliente</td><td><code>stdout</code></td></tr>
+<tr><td>Servidor pede ao cliente (<code>sampling/createMessage</code>)</td><td><code>stdout</code></td></tr>
+<tr><td>Cliente responde ao servidor</td><td><code>stdin</code></td></tr>
+</table></div>
+<div class="key"><strong>A ideia central</strong><p>O <code>id</code> liga cada resposta ao seu pedido. A ausência de <code>id</code> marca uma notificação. E nenhum trabalho começa antes do handshake <code>initialize</code> → resultado → <code>initialized</code>.</p></div>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--green)"><i><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4L15 12l-3-3z"/></svg></i>Como resolver</div>
+<h2>A conversa completa, mensagem por mensagem</h2>
+
+<h3>1. Contra o pedido recusado: faça o handshake primeiro</h3>
+<p>Ana repete o teste, agora na ordem certa. Esta é a conversa real, linha por linha (<code>&gt;&gt;</code> é o que ela escreveu no stdin, <code>&lt;&lt;</code> é o que saiu no stdout):</p>
+<pre><code>&gt;&gt; {"jsonrpc":"2.0","id":2,"method":"initialize","params":{"protocolVersion":"2025-11-25",
+     "capabilities":{},"clientInfo":{"name":"teste","version":"1.0"}}}
+&lt;&lt; {"jsonrpc":"2.0","id":2,"result":{"protocolVersion":"2025-11-25",
+     "capabilities":{"prompts":{...},"resources":{...},"tools":{"listChanged":false}},
+     "serverInfo":{"name":"loja","version":"1.30.0"}}}
+&gt;&gt; {"jsonrpc":"2.0","method":"notifications/initialized"}
+&gt;&gt; {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"exportar_pedidos",
+     "arguments":{"mes":"2026-11"},"_meta":{"progressToken":"exp-1"}}}
+&lt;&lt; {"method":"notifications/message","params":{"level":"info","data":"Lendo 1.200 pedidos"},...}
+&lt;&lt; {"method":"notifications/progress","params":{"progressToken":"exp-1","progress":0.0,"total":3.0,...}}
+   ... mais quatro notificações ...
+&lt;&lt; {"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"pedidos-2026-11.xlsx"}],
+     "isError":false}}</code></pre>
+<p class="note">Executado para esta lição com o SDK Python 1.30.0, a versão 1 usada no curso. Encurtamos algumas linhas com “...”.</p>
+<p>Repare nos três tipos: o resultado com <code>id: 2</code> responde ao <code>initialize</code> de <code>id: 2</code>. As notificações não têm <code>id</code>. E <code>initialized</code> não recebeu resposta, como manda a regra.</p>
+<p>Na resposta do <code>initialize</code>, o servidor diz a versão que aceita e as capacidades que tem. Se ele não aceitar a versão pedida, responde com outra que aceite, e o cliente que não a conhecer deve desconectar.</p>
+
+<h3>2. Contra o stdout poluído: só mensagens MCP no stdout</h3>
+<p>O cliente lê o stdout esperando uma mensagem JSON por linha. A especificação define três regras:</p>
+<ul>
+<li>As mensagens são separadas por quebra de linha e <strong>não podem conter</strong> quebras de linha dentro delas.</li>
+<li>O servidor <strong>não pode</strong> escrever no stdout nada que não seja uma mensagem MCP válida. Um <code>print("debug")</code> esquecido quebra essa regra.</li>
+<li>Logs vão para o <code>stderr</code>. O cliente pode guardá-los, repassá-los ou ignorá-los, e não deve tratar o stderr como sinal de erro.</li>
+</ul>
+
+<h3>3. Contra o servidor em outra máquina: saber o limite do STDIO</h3>
+<p>O STDIO só funciona quando cliente e servidor rodam na mesma máquina, porque um é processo filho do outro. O curso o recomenda para desenvolvimento e testes locais. Para um servidor remoto, o transporte é outro: o StreamableHTTP, da próxima lição.</p>
+
+<div class="tw"><table>
+<tr><th>Problema</th><th>Correção</th><th>O que ainda sobra</th></tr>
+<tr><td>Pedido antes do combinado</td><td>Handshake de três mensagens</td><td>O erro não explica a causa</td></tr>
+<tr><td>Resposta sem dono</td><td><code>id</code> único por pedido</td><td>O cliente rastreia os pedidos abertos</td></tr>
+<tr><td>Versões diferentes</td><td>Negociação no <code>initialize</code></td><td>Desconectar se não houver versão comum</td></tr>
+<tr><td>stdout poluído</td><td>Logs no stderr</td><td>Bibliotecas que imprimem no stdout</td></tr>
+<tr><td>Servidor remoto</td><td>Outro transporte</td><td>As limitações do HTTP</td></tr>
+</table></div>
+
+<h3>4. Antes de usar: o handshake saiu do protocolo novo</h3>
+<div class="panel warn"><b>Protocolo 2026-07-28 <span>breaking change</span></b>
+<p>O curso ensina o MCP de antes da revisão 2026-07-28. Nela, o MCP ficou sem estado: o handshake <code>initialize</code>/<code>notifications/initialized</code> foi removido. Cada pedido leva a versão e as capacidades do cliente em <code>_meta</code> (<code>io.modelcontextprotocol/protocolVersion</code> e <code>io.modelcontextprotocol/clientCapabilities</code>), e o servidor passa a oferecer <code>server/discover</code> para dizer o que suporta.</p>
+<p>A mesma revisão diz que o servidor não inicia mais pedidos. Sampling, roots e elicitation voltam dentro da resposta, como <code>InputRequiredResult</code>. As regras do STDIO (uma mensagem por linha, só MCP no stdout) continuam.</p></div>
+<p>Para a prova do curso, estude o handshake de três mensagens.</p>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--purple)"><i><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></i>Termos</div>
+<dl>
+<div><dt>JSON-RPC 2.0</dt><dd>O formato de mensagem do MCP: objetos JSON com <code>jsonrpc</code>, <code>id</code>, <code>method</code> e <code>params</code>, ou <code>result</code> e <code>error</code>.<small>Evite: “REST”</small></dd></div>
+<div><dt>Pedido (request)</dt><dd>Mensagem com <code>id</code> e <code>method</code> que exige exatamente uma resposta.<small>Evite: “chamada”, que pode ser uma notificação</small></dd></div>
+<div><dt>Resultado (result)</dt><dd>A resposta de sucesso a um pedido, com o mesmo <code>id</code>.<small>Evite: “retorno da notificação”</small></dd></div>
+<div><dt>Notificação</dt><dd>Mensagem sem <code>id</code>, que não recebe resposta.<small>Evite: “evento”</small></dd></div>
+<div><dt>Handshake de inicialização</dt><dd>As três mensagens <code>initialize</code>, resultado e <code>notifications/initialized</code>, que combinam versão e capacidades.<small>Evite: “login”, pois não autentica ninguém</small></dd></div>
+<div><dt>Capacidades (capabilities)</dt><dd>O que cada lado declara saber fazer, como <code>tools</code> no servidor ou <code>sampling</code> no cliente.<small>Evite: “permissões”</small></dd></div>
+<div><dt>Transporte STDIO</dt><dd>O cliente inicia o servidor como processo filho e troca mensagens pelo stdin e stdout dele, uma por linha.<small>Evite: “modo local”</small></dd></div>
+</dl>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--teal)"><i><svg viewBox="0 0 24 24"><path d="m9 11 3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></i>Teste</div>
+<div class="q"><p>1. Chega esta mensagem: <code>{"jsonrpc":"2.0","method":"notifications/tools/list_changed"}</code>. O que o cliente deve enviar de volta?</p>
+<button>Um resultado vazio com o mesmo <code>id</code></button>
+<button data-ok>Nada: não tem <code>id</code>, é uma notificação</button>
+<button>Um erro, porque falta o <code>id</code></button>
+<div class="why" hidden>Notificações não têm <code>id</code>, e quem as recebe não pode responder. Se quiser a lista nova, o cliente envia um pedido próprio, <code>tools/list</code>.</div></div>
+
+<div class="q"><p>2. Qual é a ordem correta do handshake?</p>
+<button><code>notifications/initialized</code>, <code>initialize</code>, resultado</button>
+<button data-ok><code>initialize</code>, resultado, <code>notifications/initialized</code></button>
+<button><code>initialize</code>, <code>tools/list</code>, <code>notifications/initialized</code></button>
+<div class="why" hidden>O cliente pede, o servidor responde com versão e capacidades, e o cliente confirma com a notificação. Só então começam os outros pedidos.</div></div>
+
+<div class="q"><p>3. Um servidor STDIO funciona sozinho, mas falha no editor depois que alguém adicionou <code>print(f"lendo {mes}")</code>. Qual é a causa provável?</p>
+<button>O <code>print</code> deixou a ferramenta lenta</button>
+<button data-ok>O texto foi para o stdout, onde o cliente só espera mensagens MCP</button>
+<button>Faltou declarar a capacidade <code>logging</code></button>
+<div class="why" hidden>No STDIO, o stdout é o canal das mensagens. Logs devem ir para o stderr, ou virar notificações de log.</div></div>
+
+<div class="q"><p>4. No STDIO, por qual canal sai um pedido <code>sampling/createMessage</code>?</p>
+<button>Pelo stdin do servidor</button>
+<button data-ok>Pelo stdout do servidor</button>
+<button>Pelo stderr do servidor</button>
+<div class="why" hidden>Tudo que o servidor envia, seja resposta, pedido ou notificação, sai pelo stdout dele. Tudo que o cliente envia entra pelo stdin.</div></div>
+
+<div class="q"><p>5. O servidor de pedidos vai rodar num servidor na nuvem, e o editor dos desenvolvedores vai acessá-lo. STDIO serve?</p>
+<button>Sim, desde que use JSON-RPC</button>
+<button data-ok>Não: STDIO exige que o cliente inicie o servidor na mesma máquina</button>
+<button>Sim, se o servidor escrever no stderr</button>
+<div class="why" hidden>STDIO é para processos locais. Para um servidor remoto, use StreamableHTTP.</div></div>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--sand)"><i><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></i>Fontes</div>
+<ul class="src">
+<li><a href="https://academy.claude.com/courses/model-context-protocol-advanced-topics/the-stdio-transport">Claude Academy, “MCP: Advanced topics”, lição “The STDIO transport”</a><span class="next">Leia a seguir</span><br>O handshake e os quatro caminhos pelo stdin e stdout. Antes dela, a lição “JSON message types”.</li>
+<li><a href="https://modelcontextprotocol.io/specification/2025-11-25/basic">Model Context Protocol, “Overview” (2025-11-25)</a><br>As regras de pedidos, respostas, erros e notificações.</li>
+<li><a href="https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle">Model Context Protocol, “Lifecycle” (2025-11-25)</a><br>A inicialização, a negociação de versão e o encerramento.</li>
+<li><a href="https://modelcontextprotocol.io/specification/2025-11-25/basic/transports">Model Context Protocol, “Transports” (2025-11-25)</a><br>As regras do STDIO e do Streamable HTTP.</li>
+</ul>
+</section>
+
+</main>
+<script>
+document.querySelectorAll('.q').forEach(q=>{
+  const bs=q.querySelectorAll('button'),why=q.querySelector('.why');
+  why.setAttribute('role','status');
+  bs.forEach(b=>b.onclick=()=>{
+    bs.forEach(x=>{x.disabled=true;if('ok' in x.dataset)x.classList.add('ok')});
+    if(!('ok' in b.dataset))b.classList.add('no');
+    why.hidden=false;
+  });
+});
+</script>
+</body>
+</html>
