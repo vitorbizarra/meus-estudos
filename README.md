@@ -99,6 +99,10 @@ O curso descreve o MCP de antes da revisão 2026-07-28 da especificação. Cada 
 3. Só então aparecem o **nome técnico** e as **soluções**, com o que cada uma resolve.
 4. No fim há um glossário, um teste com respostas explicadas e as fontes.
 
+## Créditos
+
+As lições foram escritas com a skill [`/lesson`](https://ganeko.dev/skills), do [Yudi Ganeko](https://yudiganeko.com). Ela define o formato de cada lição (mapa, cenário que quebra, nome técnico, soluções, termos, teste e fontes) e o estilo visual. A skill faz parte do [ganeko-skills](https://github.com/YudiG12/ganeko-skills), distribuído sob a licença MIT.
+
 ## Sobre os números
 
 Várias lições trazem medições pequenas, feitas com modelos abertos ou simulações. Elas ilustram um efeito e não servem de benchmark. Cada lição diz o que foi medido e o que é só ilustrativo.
