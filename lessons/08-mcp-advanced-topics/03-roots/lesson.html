@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Roots: as pastas que o servidor pode tocar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Oxanium:wght@600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#FFFFFF;--subtle:#F5F7F9;
+  --ink:#1B2632;--body:#263444;--muted:#4A5D72;--faint:#677A8E;
+  --line:#E3E8ED;--line2:#CBD3DB;
+  --sand-bg:#FCFAF7;--sand-bd:#E6D5C1;--sand-ink:#5B4630;
+  --term:#5A4BD1;--term-bg:#ECEAFB;
+  --ok:#2F8A5B;--ok-bg:#E3F3EA;--no:#B83A31;--no-bg:#FBE6E3;
+  --blue:#3767A8;--amber:#B87A12;--purple:#5A4BD1;--green:#2F8A5B;--teal:#0E7C86;--sand:#8A6A3F;
+  --back:#C9A96E;
+  --sans:Onest,system-ui,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--body);font:400 16px/1.65 var(--sans)}
+main{max-width:760px;margin:0 auto;padding:48px 16px 80px}
+h1{font-weight:700;font-size:clamp(24px,3.4vw,30px);line-height:1.2;letter-spacing:-.03em;color:var(--ink);margin:0 0 8px;text-wrap:balance}
+.promise{font-size:17px;color:var(--muted);margin:0 0 28px}
+section{margin-top:52px}
+.sec{display:flex;align-items:center;gap:10px;margin:0 0 12px;font:600 12px/1 Oxanium,var(--sans);text-transform:uppercase;letter-spacing:.08em;color:var(--c)}
+.sec i{width:26px;height:26px;border-radius:4px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 12%,transparent)}
+.sec svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+h2{font-weight:600;font-size:20px;line-height:1.3;letter-spacing:-.03em;color:var(--ink);margin:0 0 12px;text-wrap:balance}
+h3{font-weight:600;font-size:16px;color:var(--ink);margin:28px 0 8px}
+p{margin:0 0 14px}
+a{color:var(--blue)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+code{font:400 .88em var(--mono);background:var(--subtle);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+pre{font-variant-ligatures:none;background:#0F161E;color:#D9DFE5;border-radius:4px;padding:16px;overflow-x:auto;font:400 13px/1.6 var(--mono);margin:0 0 14px}
+pre code{background:none;border:0;padding:0;font-size:inherit;color:inherit}
+.fig{margin:20px 0;overflow-x:auto}
+.fig svg{display:block;width:100%;min-width:600px;height:auto}
+svg text{font-family:var(--sans)}
+svg .m{font-family:var(--mono)}
+.panel{border:1px solid var(--line);border-radius:4px;padding:16px;margin:20px 0}
+.panel>b{display:block;font-weight:500;color:var(--ink);margin-bottom:10px}
+.panel>b span{float:right;margin-left:12px;font:500 14px var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.panel p{margin:0}
+.panel pre{margin:0}
+.panel+.panel{margin-top:-8px}
+.panel.warn{border-color:var(--amber);background:color-mix(in srgb,var(--amber) 6%,transparent)}
+.panel.warn>b{color:var(--amber)}
+.panel.warn p+p{margin-top:10px}
+.lost{background:var(--no-bg);color:var(--no);border-radius:4px;padding:1px 3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.key{background:var(--sand-bg);border:1px solid var(--sand-bd);border-radius:4px;padding:16px 18px;margin:24px 0}
+.key strong{display:block;font-weight:600;color:var(--sand-ink);margin-bottom:4px}
+.key p{margin:0}
+.tw{overflow-x:auto;margin:16px 0}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--muted);border-bottom-color:var(--line2)}
+td:first-child{font-weight:500;color:var(--ink)}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+dl{margin:0}
+dl div{padding:12px 0;border-bottom:1px solid var(--line)}
+dt{display:inline-block;font-weight:500;color:var(--term);background:var(--term-bg);border-radius:4px;padding:1px 8px}
+dd{margin:6px 0 0}
+dd small{display:block;font-size:14px;color:var(--faint)}
+.q{border:1px solid var(--line);border-radius:4px;padding:18px;margin:0 0 16px}
+.q>p{font-weight:500;color:var(--ink)}
+.q button{display:block;width:100%;text-align:left;font:500 15px/1.45 var(--sans);color:var(--body);background:var(--bg);border:1px solid var(--line2);border-radius:4px;padding:11px 14px;margin-top:8px;cursor:pointer}
+.q button:hover:enabled{background:var(--subtle)}
+.q button:disabled{cursor:default}
+.q button.ok{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+.q button.no{background:var(--no-bg);border-color:var(--no);color:var(--no)}
+.why{margin:14px 0 0}
+.src{list-style:none;padding:0;margin:0}
+.src li{padding:12px 0;border-bottom:1px solid var(--line)}
+.next{display:inline-block;font-size:13px;font-weight:500;color:var(--ok);background:var(--ok-bg);border-radius:4px;padding:1px 8px;margin-left:6px}
+.note{font-size:14px;color:var(--muted)}
+@media print{
+  main{max-width:none;padding:0}
+  .why{display:block!important}
+  .q,.panel,.fig,pre{break-inside:avoid}
+  pre{background:#fff;color:#1B2632;border:1px solid var(--line2);white-space:pre-wrap}
+  .q button[data-ok]{background:var(--ok-bg);border-color:var(--ok)}
+}
+</style>
+</head>
+<body>
+<main>
+<h1>Roots: as pastas que o servidor pode tocar</h1>
+<p class="promise">Por que um servidor de arquivos não sabe onde procurar nem onde parar, e como o cliente diz a ele quais pastas a pessoa liberou.</p>
+
+<div class="fig">
+<svg viewBox="0 0 728 214" role="img" aria-label="Mapa: no computador do desenvolvedor, o editor tem um cliente MCP que informa ao servidor da loja a pasta do projeto. O servidor só lê arquivos dentro dessa pasta; o resto do disco fica fora.">
+<defs><marker id="b" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="s" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--back)"/></marker><marker id="r" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--no)"/></marker></defs>
+<rect x="1" y="10" width="250" height="196" rx="4" fill="none" stroke="var(--line2)"/>
+<text x="16" y="34" font-size="14" font-weight="500" fill="var(--muted)">Host: o editor</text>
+<rect x="66" y="84" width="130" height="50" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="131" y="114" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Cliente MCP</text>
+<rect x="290" y="60" width="150" height="56" rx="4" fill="var(--sand-bg)" stroke="var(--sand-bd)" stroke-width="1.5"/><text x="365" y="84" font-size="14" font-weight="600" text-anchor="middle" fill="var(--sand-ink)">Roots</text><text x="365" y="103" font-size="12" text-anchor="middle" class="m" fill="var(--sand-ink)">file:///C:/loja</text>
+<path d="M198 100H288" stroke="var(--back)" stroke-width="2" fill="none" marker-end="url(#s)"/>
+<rect x="480" y="84" width="110" height="50" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="535" y="105" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Servidor</text><text x="535" y="123" font-size="13" text-anchor="middle" fill="var(--muted)">loja</text>
+<path d="M442 100H478" stroke="var(--back)" stroke-width="2" fill="none" marker-end="url(#s)"/>
+<rect x="626" y="40" width="94" height="50" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="673" y="61" font-size="14" font-weight="500" text-anchor="middle" fill="var(--ink)">C:\loja</text><text x="673" y="79" font-size="12" text-anchor="middle" fill="var(--muted)">liberada</text>
+<rect x="626" y="140" width="94" height="50" rx="4" fill="var(--no-bg)" stroke="var(--no)"/><text x="673" y="161" font-size="14" font-weight="500" text-anchor="middle" fill="var(--no)">C:\Users</text><text x="673" y="179" font-size="12" text-anchor="middle" fill="var(--no)">fora</text>
+<path d="M592 100H608V65H624" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)"/>
+<path d="M592 120H608V165H624" stroke="var(--no)" stroke-width="2" stroke-dasharray="4 4" fill="none"/>
+</svg>
+</div>
+
+<section>
+<div class="sec" style="--c:var(--blue)"><i><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></i>O cenário</div>
+<h2>“Importe a planilha de preços”</h2>
+<p>No editor de código, Ana abriu o projeto <code>C:\loja</code>. O servidor <code>loja</code> ganhou a ferramenta <code>ler_arquivo(caminho)</code>, e ela pede ao assistente: “importe os preços de <code>precos.csv</code>”.</p>
+<p>O arquivo está em <code>C:\loja\dados\precos.csv</code>. Ana não digitou esse caminho, e não quer digitar.</p>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--no)"><i><svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></i>O que quebra</div>
+<h2>O servidor não sabe onde procurar, nem onde parar</h2>
+<ul>
+<li><strong>Onde procurar.</strong> O modelo recebe só “precos.csv”. Ele não sabe em que pasta está, então pede o caminho completo à Ana ou chuta um. Procurar no disco inteiro não é uma opção.</li>
+<li><strong>Onde parar.</strong> <code>ler_arquivo</code> aceita qualquer caminho. Se o modelo for enganado por uma instrução escondida num texto, pode pedir <code>C:\loja\..\Users\ana\.env</code>, e o servidor lê.</li>
+</ul>
+<p>Testamos com um servidor sem nenhuma checagem. As três leituras funcionaram, inclusive as duas que saem do projeto:</p>
+<div class="tw"><table>
+<tr><th>Caminho pedido</th><th>Resultado</th></tr>
+<tr><td><code>projeto\dados\precos.csv</code></td><td><code>sku,preco | TEN41,299</code></td></tr>
+<tr><td><code>secreto\.env</code></td><td><span class="lost">AWS_KEY=xyz</span></td></tr>
+<tr><td><code>projeto\..\secreto\.env</code></td><td><span class="lost">AWS_KEY=xyz</span></td></tr>
+</table></div>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--amber)"><i><svg viewBox="0 0 24 24"><path d="M18 11a7 7 0 1 1-14 0a7 7 0 0 1 14 0M21 21l-4.3-4.3"/></svg></i>Por que quebra</div>
+<h2>Quem sabe quais pastas valem é o cliente, não o servidor</h2>
+<p>O editor sabe que Ana abriu <code>C:\loja</code>. É a escolha dela, feita na interface do editor. O servidor é um processo à parte e não vê essa escolha. Ele só recebe caminhos soltos dentro de <code>tools/call</code>.</p>
+<p>Falta um jeito de o cliente contar ao servidor: “estas são as pastas com que a pessoa está trabalhando”.</p>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--purple)"><i><svg viewBox="0 0 24 24"><path d="M20.6 13.4 12 22l-9-9V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01"/></svg></i>O nome técnico</div>
+<h2>Roots</h2>
+<p><strong>Roots</strong> (raízes) são as pastas que o cliente expõe ao servidor. Cada root é uma URI <code>file://</code> com um nome opcional. O cliente declara a capacidade ao iniciar:</p>
+<pre><code>{ "capabilities": { "roots": { "listChanged": true } } }</code></pre>
+<p>O <strong>servidor</strong> pergunta com <code>roots/list</code>, outro pedido que vai do servidor para o cliente, como o sampling:</p>
+<div class="panel"><b>Resposta do cliente <span>roots/list</span></b>
+<pre><code>{ "jsonrpc": "2.0", "id": 1,
+  "result": { "roots": [ { "uri": "file:///C:/loja", "name": "Loja" } ] } }</code></pre></div>
+<p><code>listChanged: true</code> promete que, quando a lista mudar (Ana abre outro projeto), o cliente avisa com a notificação <code>notifications/roots/list_changed</code>. O servidor então pergunta de novo.</p>
+<div class="key"><strong>A ideia central</strong><p>Roots são um combinado, não uma tranca. O cliente informa as pastas, mas o protocolo não impede o servidor de ler fora delas. Quem cumpre o limite é o código do servidor.</p></div>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--green)"><i><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4L15 12l-3-3z"/></svg></i>Como resolver</div>
+<h2>O cliente informa, o servidor confere</h2>
+
+<h3>1. Contra o “onde procurar”: o cliente envia as pastas</h3>
+<p>No SDK Python, o cliente passa uma função que devolve as roots. Passá-la é o que declara a capacidade:</p>
+<pre><code>from mcp.types import ListRootsResult, Root
+from pydantic import FileUrl
+
+async def list_roots_callback(context):
+    return ListRootsResult(roots=[Root(uri=FileUrl("file:///C:/loja"), name="Loja")])
+
+async with ClientSession(read, write, list_roots_callback=list_roots_callback) as session:
+    await session.initialize()</code></pre>
+<p>Com as roots, o curso sugere este caminho: o modelo consulta as pastas liberadas, lista o conteúdo delas, acha <code>dados\precos.csv</code> e só então chama a ferramenta com o caminho completo. Ana não precisa digitar o caminho.</p>
+
+<h3>2. Contra o “onde parar”: o servidor confere cada caminho</h3>
+<p>O SDK não aplica as roots sozinho. Cada ferramenta que toca arquivos chama uma checagem antes de agir:</p>
+<pre><code>from pathlib import Path
+from urllib.parse import urlparse
+from urllib.request import url2pathname
+
+async def caminho_permitido(caminho: str, ctx: Context) -&gt; bool:
+    alvo = Path(caminho).resolve()                  # resolve "..", atalhos
+    roots = await ctx.session.list_roots()          # pede roots/list ao cliente
+    for root in roots.roots:
+        raiz = Path(url2pathname(urlparse(str(root.uri)).path)).resolve()
+        if alvo.is_relative_to(raiz):
+            return True
+    return False
+
+@mcp.tool()
+async def ler_arquivo(caminho: str, ctx: Context) -&gt; str:
+    """Lê um arquivo de texto do projeto."""
+    if not await caminho_permitido(caminho, ctx):
+        raise ValueError(f"{caminho} está fora das pastas liberadas")
+    return Path(caminho).read_text()</code></pre>
+<p>Com a checagem, o mesmo teste mudou:</p>
+<div class="tw"><table>
+<tr><th>Caminho pedido</th><th>Resultado</th></tr>
+<tr><td><code>projeto\dados\precos.csv</code></td><td><code>sku,preco | TEN41,299</code></td></tr>
+<tr><td><code>secreto\.env</code></td><td>isError: “está fora das pastas liberadas”</td></tr>
+<tr><td><code>projeto\..\secreto\.env</code></td><td>isError: “está fora das pastas liberadas”</td></tr>
+</table></div>
+<p class="note">Executado para esta lição com o SDK Python 1.30.0, a versão 1 usada no curso, com pastas de teste criadas para isso.</p>
+<p><strong>O <code>resolve()</code> é o que pega o terceiro caso.</strong> Uma checagem só de texto, como <code>caminho.startswith("C:\\loja")</code>, aprovaria <code>C:\loja\..\secreto\.env</code>, porque o texto começa com a pasta liberada. Esse ataque se chama <em>path traversal</em>, e a especificação manda validar as URIs justamente contra ele.</p>
+
+<h3>3. Contra a lista velha: avisar quando muda</h3>
+<p>Ana fecha <code>C:\loja</code> e abre <code>C:\site</code>. Um cliente com <code>listChanged: true</code> envia <code>notifications/roots/list_changed</code>. O servidor que guardou as roots em cache deve descartá-las e chamar <code>roots/list</code> de novo. A função acima evita o problema pedindo a lista a cada chamada, ao custo de uma mensagem a mais.</p>
+
+<h3>4. Contra a falsa segurança: roots não são uma sandbox</h3>
+<p>A especificação divide o trabalho. O <strong>cliente</strong> deve expor só pastas com as permissões certas, validar as URIs e pedir o consentimento da pessoa. O <strong>servidor</strong> deve validar cada caminho contra as roots. Um servidor malicioso, ou com um bug, simplesmente não faz a segunda parte. Para código de terceiros, use também um isolamento do sistema operacional, como visto na lição <a href="../../03-agent-engineering/02-mcp/lesson.html">MCP</a>.</p>
+
+<div class="tw"><table>
+<tr><th>Problema</th><th>Correção</th><th>O que ainda sobra</th></tr>
+<tr><td>Onde procurar</td><td>O cliente envia as roots</td><td>O modelo ainda precisa listar as pastas</td></tr>
+<tr><td>Leitura fora do projeto</td><td><code>caminho_permitido</code> em toda ferramenta</td><td>Uma ferramenta esquecida fica aberta</td></tr>
+<tr><td><code>..</code> no caminho</td><td><code>resolve()</code> antes de comparar</td><td>Testar com caminhos maliciosos</td></tr>
+<tr><td>Lista desatualizada</td><td><code>notifications/roots/list_changed</code></td><td>Invalidar o cache</td></tr>
+<tr><td>Servidor que ignora o combinado</td><td>Sandbox do sistema operacional</td><td>Configurar e manter a sandbox</td></tr>
+</table></div>
+
+<h3>5. Antes de usar: roots foram depreciadas</h3>
+<div class="panel warn"><b>Protocolo 2026-07-28 <span>deprecated</span></b>
+<p>O curso ensina o MCP de antes da revisão 2026-07-28. Essa revisão deprecia roots, junto com sampling e logging, e remove <code>notifications/roots/list_changed</code>. Pedidos como <code>roots/list</code> deixam de ser enviados pelo servidor: viram um <code>InputRequiredResult</code> dentro da resposta.</p>
+<p>A recomendação é passar pastas e arquivos de outro jeito: como parâmetro da ferramenta, como URI de recurso ou na configuração do servidor. A checagem do item 2 continua necessária em qualquer caso.</p></div>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--purple)"><i><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></i>Termos</div>
+<dl>
+<div><dt>Root</dt><dd>Uma pasta que o cliente expõe ao servidor, dada como URI <code>file://</code> e um nome opcional.<small>Evite: “permissão de pasta”, pois o protocolo não a impõe</small></dd></div>
+<div><dt>roots/list</dt><dd>O pedido que o servidor envia ao cliente para receber a lista atual de roots.<small>Evite: “list_roots”, que é o nome do método no SDK Python</small></dd></div>
+<div><dt>notifications/roots/list_changed</dt><dd>A notificação do cliente avisando que a lista de roots mudou.<small>Evite: “evento de pasta”</small></dd></div>
+<div><dt>listChanged</dt><dd>A parte da capacidade <code>roots</code> em que o cliente promete enviar essa notificação.<small>Evite: “watch”</small></dd></div>
+<div><dt>Path traversal</dt><dd>Usar <code>..</code> ou atalhos num caminho para sair da pasta permitida.<small>Evite: “injeção de caminho”</small></dd></div>
+<div><dt>Sandbox</dt><dd>Isolamento imposto pelo sistema operacional, que limita o processo mesmo que o código dele tente sair.<small>Evite: “roots”, que dependem do código cooperar</small></dd></div>
+</dl>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--teal)"><i><svg viewBox="0 0 24 24"><path d="m9 11 3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></i>Teste</div>
+<div class="q"><p>1. O cliente expõe a root <code>file:///C:/loja</code>. Um servidor sem checagem recebe o caminho <code>C:\Users\ana\.ssh\id_rsa</code>. O que acontece?</p>
+<button>O protocolo bloqueia a leitura</button>
+<button>O cliente recusa a chamada</button>
+<button data-ok>O servidor lê o arquivo, porque nada no código dele confere o caminho</button>
+<div class="why" hidden>Roots informam, não impõem. O curso e o teste mostram o mesmo: sem a checagem no servidor, qualquer caminho é lido.</div></div>
+
+<div class="q"><p>2. Um servidor confere assim: <code>caminho.startswith("C:\\loja")</code>. Qual caminho passa sem dever?</p>
+<button><code>C:\loja\dados\precos.csv</code></button>
+<button data-ok><code>C:\loja\..\Users\ana\.env</code></button>
+<button><code>D:\loja\precos.csv</code></button>
+<div class="why" hidden>O texto começa com <code>C:\loja</code>, mas o <code>..</code> sai da pasta. É preciso resolver o caminho antes de comparar. (E <code>C:\loja-antiga</code> também passaria nessa checagem de texto.)</div></div>
+
+<div class="q"><p>3. Ana troca de projeto no editor. Como um servidor que guardou as roots em cache fica sabendo?</p>
+<button>Ele recebe um novo <code>initialize</code></button>
+<button data-ok>O cliente envia <code>notifications/roots/list_changed</code>, se declarou <code>listChanged: true</code></button>
+<button>O servidor precisa reiniciar</button>
+<div class="why" hidden>É essa notificação que avisa. Depois dela, o servidor chama <code>roots/list</code> de novo.</div></div>
+
+<div class="q"><p>4. Quem envia <code>roots/list</code>, e quem responde?</p>
+<button>O cliente envia, o servidor responde</button>
+<button data-ok>O servidor envia, o cliente responde</button>
+<button>O modelo envia, o host responde</button>
+<div class="why" hidden>As pastas são do lado do cliente, então é o servidor que pergunta. Como no sampling, é um pedido no sentido contrário ao de <code>tools/call</code>.</div></div>
+
+<div class="q"><p>5. Num servidor novo, para o protocolo 2026-07-28, como dizer quais pastas ele pode usar?</p>
+<button>Com roots, como o curso ensina</button>
+<button data-ok>Pela configuração do servidor, por parâmetro da ferramenta ou por URI de recurso</button>
+<button>Não precisa: o protocolo novo isola o servidor</button>
+<div class="why" hidden>A revisão deprecia roots e sugere esses três caminhos. Isolar o servidor continua sendo responsabilidade de quem o executa.</div></div>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--sand)"><i><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></i>Fontes</div>
+<ul class="src">
+<li><a href="https://academy.claude.com/courses/model-context-protocol-advanced-topics/roots">Claude Academy, “MCP: Advanced topics”, lição “Roots”</a><span class="next">Leia a seguir</span><br>A lição do curso, com a ferramenta que converte vídeos. Em seguida vem o “Roots walkthrough”.</li>
+<li><a href="https://modelcontextprotocol.io/specification/2025-11-25/client/roots">Model Context Protocol, “Roots” (2025-11-25)</a><br>Capacidade, mensagens, erros e as obrigações de cliente e servidor.</li>
+<li><a href="https://modelcontextprotocol.io/specification/2026-07-28/changelog">Model Context Protocol, “Key Changes” (2026-07-28)</a><br>A depreciação de roots e o que usar no lugar.</li>
+</ul>
+</section>
+
+</main>
+<script>
+document.querySelectorAll('.q').forEach(q=>{
+  const bs=q.querySelectorAll('button'),why=q.querySelector('.why');
+  why.setAttribute('role','status');
+  bs.forEach(b=>b.onclick=()=>{
+    bs.forEach(x=>{x.disabled=true;if('ok' in x.dataset)x.classList.add('ok')});
+    if(!('ok' in b.dataset))b.classList.add('no');
+    why.hidden=false;
+  });
+});
+</script>
+</body>
+</html>
