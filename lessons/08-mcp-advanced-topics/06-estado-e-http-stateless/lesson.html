@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Estado e HTTP stateless: o que o servidor MCP perde para escalar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Oxanium:wght@600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#FFFFFF;--subtle:#F5F7F9;
+  --ink:#1B2632;--body:#263444;--muted:#4A5D72;--faint:#677A8E;
+  --line:#E3E8ED;--line2:#CBD3DB;
+  --sand-bg:#FCFAF7;--sand-bd:#E6D5C1;--sand-ink:#5B4630;
+  --term:#5A4BD1;--term-bg:#ECEAFB;
+  --ok:#2F8A5B;--ok-bg:#E3F3EA;--no:#B83A31;--no-bg:#FBE6E3;
+  --blue:#3767A8;--amber:#B87A12;--purple:#5A4BD1;--green:#2F8A5B;--teal:#0E7C86;--sand:#8A6A3F;
+  --back:#C9A96E;
+  --sans:Onest,system-ui,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--body);font:400 16px/1.65 var(--sans)}
+main{max-width:760px;margin:0 auto;padding:48px 16px 80px}
+h1{font-weight:700;font-size:clamp(24px,3.4vw,30px);line-height:1.2;letter-spacing:-.03em;color:var(--ink);margin:0 0 8px;text-wrap:balance}
+.promise{font-size:17px;color:var(--muted);margin:0 0 28px}
+section{margin-top:52px}
+.sec{display:flex;align-items:center;gap:10px;margin:0 0 12px;font:600 12px/1 Oxanium,var(--sans);text-transform:uppercase;letter-spacing:.08em;color:var(--c)}
+.sec i{width:26px;height:26px;border-radius:4px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 12%,transparent)}
+.sec svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+h2{font-weight:600;font-size:20px;line-height:1.3;letter-spacing:-.03em;color:var(--ink);margin:0 0 12px;text-wrap:balance}
+h3{font-weight:600;font-size:16px;color:var(--ink);margin:28px 0 8px}
+p{margin:0 0 14px}
+a{color:var(--blue)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+code{font:400 .88em var(--mono);background:var(--subtle);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+pre{font-variant-ligatures:none;background:#0F161E;color:#D9DFE5;border-radius:4px;padding:16px;overflow-x:auto;font:400 13px/1.6 var(--mono);margin:0 0 14px}
+pre code{background:none;border:0;padding:0;font-size:inherit;color:inherit}
+.fig{margin:20px 0;overflow-x:auto}
+.fig svg{display:block;width:100%;min-width:600px;height:auto}
+svg text{font-family:var(--sans)}
+svg .m{font-family:var(--mono)}
+.panel{border:1px solid var(--line);border-radius:4px;padding:16px;margin:20px 0}
+.panel>b{display:block;font-weight:500;color:var(--ink);margin-bottom:10px}
+.panel>b span{float:right;margin-left:12px;font:500 14px var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.panel p{margin:0}
+.panel pre{margin:0}
+.panel+.panel{margin-top:-8px}
+.panel.warn{border-color:var(--amber);background:color-mix(in srgb,var(--amber) 6%,transparent)}
+.panel.warn>b{color:var(--amber)}
+.panel.warn p+p{margin-top:10px}
+.lost{background:var(--no-bg);color:var(--no);border-radius:4px;padding:1px 3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.key{background:var(--sand-bg);border:1px solid var(--sand-bd);border-radius:4px;padding:16px 18px;margin:24px 0}
+.key strong{display:block;font-weight:600;color:var(--sand-ink);margin-bottom:4px}
+.key p{margin:0}
+.tw{overflow-x:auto;margin:16px 0}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--muted);border-bottom-color:var(--line2)}
+td:first-child{font-weight:500;color:var(--ink)}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+dl{margin:0}
+dl div{padding:12px 0;border-bottom:1px solid var(--line)}
+dt{display:inline-block;font-weight:500;color:var(--term);background:var(--term-bg);border-radius:4px;padding:1px 8px}
+dd{margin:6px 0 0}
+dd small{display:block;font-size:14px;color:var(--faint)}
+.q{border:1px solid var(--line);border-radius:4px;padding:18px;margin:0 0 16px}
+.q>p{font-weight:500;color:var(--ink)}
+.q button{display:block;width:100%;text-align:left;font:500 15px/1.45 var(--sans);color:var(--body);background:var(--bg);border:1px solid var(--line2);border-radius:4px;padding:11px 14px;margin-top:8px;cursor:pointer}
+.q button:hover:enabled{background:var(--subtle)}
+.q button:disabled{cursor:default}
+.q button.ok{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+.q button.no{background:var(--no-bg);border-color:var(--no);color:var(--no)}
+.why{margin:14px 0 0}
+.src{list-style:none;padding:0;margin:0}
+.src li{padding:12px 0;border-bottom:1px solid var(--line)}
+.next{display:inline-block;font-size:13px;font-weight:500;color:var(--ok);background:var(--ok-bg);border-radius:4px;padding:1px 8px;margin-left:6px}
+.note{font-size:14px;color:var(--muted)}
+@media print{
+  main{max-width:none;padding:0}
+  .why{display:block!important}
+  .q,.panel,.fig,pre{break-inside:avoid}
+  pre{background:#fff;color:#1B2632;border:1px solid var(--line2);white-space:pre-wrap}
+  .q button[data-ok]{background:var(--ok-bg);border-color:var(--ok)}
+}
+</style>
+</head>
+<body>
+<main>
+<h1>Estado e HTTP stateless: o que o servidor MCP perde para escalar</h1>
+<p class="promise">Por que uma sessão MCP quebra quando há mais de uma cópia do servidor, e o que as opções <code>stateless_http</code> e <code>json_response</code> trocam por escala.</p>
+
+<div class="fig">
+<svg viewBox="0 0 728 220" role="img" aria-label="Mapa: vários clientes chegam a um balanceador de carga, que distribui os pedidos entre três instâncias do servidor da loja. No modo stateless, nenhuma instância guarda sessão.">
+<defs><marker id="b" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker></defs>
+<rect x="10" y="40" width="120" height="44" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="70" y="67" font-size="14" font-weight="500" text-anchor="middle" fill="var(--ink)">Chat do site</text>
+<rect x="10" y="136" width="120" height="44" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="70" y="163" font-size="14" font-weight="500" text-anchor="middle" fill="var(--ink)">Parceiros</text>
+<rect x="210" y="84" width="140" height="52" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="280" y="106" font-size="14" font-weight="500" text-anchor="middle" fill="var(--ink)">Balanceador</text><text x="280" y="124" font-size="12" text-anchor="middle" fill="var(--muted)">de carga</text>
+<path d="M132 62H170V102H208" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)"/>
+<path d="M132 158H170V118H208" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)"/>
+<rect x="420" y="6" width="300" height="208" rx="4" fill="var(--sand-bg)" stroke="var(--sand-bd)" stroke-width="1.5"/>
+<text x="436" y="28" font-size="14" font-weight="600" fill="var(--sand-ink)">Stateless: nenhuma guarda sessão</text>
+<rect x="500" y="42" width="140" height="44" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="570" y="69" font-size="14" font-weight="500" text-anchor="middle" fill="var(--ink)">Instância A</text>
+<rect x="500" y="100" width="140" height="44" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="570" y="127" font-size="14" font-weight="500" text-anchor="middle" fill="var(--ink)">Instância B</text>
+<rect x="500" y="158" width="140" height="44" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="570" y="185" font-size="14" font-weight="500" text-anchor="middle" fill="var(--ink)">Instância C</text>
+<path d="M352 110H460V64H498" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)"/>
+<path d="M352 110H498" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)"/>
+<path d="M352 110H460V180H498" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)"/>
+</svg>
+</div>
+
+<section>
+<div class="sec" style="--c:var(--blue)"><i><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></i>O cenário</div>
+<h2>Black Friday: uma cópia do servidor não dá conta</h2>
+<p>O servidor <code>loja</code> roda em <code>https://mcp.loja.com/mcp</code> com StreamableHTTP, como na lição anterior. Uma instância atende bem alguns clientes. Na Black Friday, o chat do site recebe milhares de conversas, e a equipe faz o que se faz com qualquer serviço web: põe <strong>três instâncias</strong> atrás de um <strong>balanceador de carga</strong>, que reparte os pedidos entre elas.</p>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--no)"><i><svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></i>O que quebra</div>
+<h2>A sessão criada em A não existe em B</h2>
+<p>Simulamos o balanceador com duas instâncias do mesmo servidor, A e B. O cliente fez o <code>initialize</code> em A e recebeu uma sessão. O <code>tools/call</code> seguinte caiu em B:</p>
+<div class="panel"><b>Instância A, <code>initialize</code> <span>200 OK</span></b>
+<p><code>mcp-session-id: 3b24077d8b7f416dbe852c32e851f865</code></p></div>
+<div class="panel"><b>Instância B, <code>tools/call</code> com essa sessão <span>404 Not Found</span></b>
+<p><span class="lost">Session not found</span></p></div>
+<p>E há um caso pior, que o curso descreve. O stream principal (GET) do cliente está aberto em A. O POST de <code>resumir_avaliacoes</code> cai em B. Para pedir sampling, B precisaria escrever num stream que está em A:</p>
+<div class="fig">
+<svg viewBox="0 0 728 200" role="img" aria-label="O GET do cliente está preso à instância A. O POST tools/call foi para a instância B. B precisa enviar sampling/createMessage, mas o stream está em A.">
+<defs><marker id="b2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="s2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--back)"/></marker><marker id="r2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--no)"/></marker></defs>
+<rect x="20" y="76" width="120" height="50" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="80" y="106" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Cliente</text>
+<rect x="250" y="76" width="130" height="50" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="315" y="106" font-size="14" font-weight="500" text-anchor="middle" fill="var(--ink)">Balanceador</text>
+<rect x="540" y="14" width="160" height="50" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="620" y="35" font-size="14" font-weight="500" text-anchor="middle" fill="var(--ink)">Instância A</text><text x="620" y="53" font-size="12" text-anchor="middle" fill="var(--muted)">tem o stream GET</text>
+<rect x="540" y="138" width="160" height="50" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="620" y="159" font-size="14" font-weight="500" text-anchor="middle" fill="var(--ink)">Instância B</text><text x="620" y="177" font-size="12" text-anchor="middle" fill="var(--muted)">recebeu o tools/call</text>
+<path d="M538 30H80V74" stroke="var(--back)" stroke-width="2" stroke-dasharray="6 4" fill="none" marker-end="url(#s2)"/><text x="310" y="24" font-size="12" text-anchor="middle" class="m" fill="var(--muted)">GET: stream SSE aberto</text>
+<path d="M142 110H248" stroke="var(--blue)" stroke-width="2" marker-end="url(#b2)"/>
+<path d="M382 110H460V162H538" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b2)"/><text x="390" y="102" font-size="12" class="m" fill="var(--muted)">POST tools/call</text>
+<path d="M620 136V66" stroke="var(--no)" stroke-width="2" stroke-dasharray="4 4" marker-end="url(#r2)"/><text x="630" y="106" font-size="12" class="m" fill="var(--no)">sampling?</text>
+</svg>
+</div>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--amber)"><i><svg viewBox="0 0 24 24"><path d="M18 11a7 7 0 1 1-14 0a7 7 0 0 1 14 0M21 21l-4.3-4.3"/></svg></i>Por que quebra</div>
+<h2>A sessão mora na memória de uma instância</h2>
+<p>A sessão é <strong>estado</strong>: dados que o servidor guarda entre um pedido e outro. Aqui são a versão negociada, as capacidades do cliente (ele aceita sampling?) e o stream GET aberto. Tudo isso fica na memória da instância que fez o <code>initialize</code>.</p>
+<p>O balanceador escolhe a instância a cada pedido e não sabe nada de sessões MCP. Para B atender, ou o estado precisa ser compartilhado entre as instâncias, ou o servidor precisa deixar de depender dele.</p>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--purple)"><i><svg viewBox="0 0 24 24"><path d="M20.6 13.4 12 22l-9-9V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01"/></svg></i>O nome técnico</div>
+<h2>Servidor stateful e servidor stateless</h2>
+<p>Um servidor <strong>stateful</strong> (com estado) lembra de cada cliente entre pedidos. Um servidor <strong>stateless</strong> (sem estado) trata cada pedido como se fosse o primeiro: qualquer instância pode atender qualquer pedido. Isso permite a <strong>escala horizontal</strong>: aguentar mais carga acrescentando cópias do servidor.</p>
+<p>No SDK Python do curso, duas opções do <code>FastMCP</code> controlam isso. As duas são <code>False</code> por padrão:</p>
+<pre><code>mcp = FastMCP("loja", stateless_http=True, json_response=True)</code></pre>
+<div class="tw"><table>
+<tr><th>Opção</th><th>O que desliga</th></tr>
+<tr><td><code>stateless_http=True</code></td><td>A sessão: o servidor não cria <code>Mcp-Session-Id</code> e não exige o <code>initialize</code> antes dos outros pedidos.</td></tr>
+<tr><td><code>json_response=True</code></td><td>O streaming: a resposta ao POST vira <code>application/json</code>, com só o resultado final.</td></tr>
+</table></div>
+<div class="key"><strong>A ideia central</strong><p>Escalar exige que qualquer instância atenda qualquer pedido. Isso significa não depender de sessão, e o preço é perder tudo o que precisava dela: o servidor deixa de poder pedir coisas ao cliente.</p></div>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--green)"><i><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4L15 12l-3-3z"/></svg></i>Como resolver</div>
+<h2>Escolher o que abrir mão, e medir</h2>
+
+<h3>1. Contra o “Session not found”: <code>stateless_http=True</code></h3>
+<p>Repetimos o teste das duas instâncias com <code>stateless_http=True</code>. A instância A não devolveu identificador de sessão. O <code>tools/call</code> foi para B, que nunca viu um <code>initialize</code>, e funcionou:</p>
+<div class="panel"><b>Instância B, <code>tools/call exportar_pedidos</code> <span>200 OK</span></b>
+<pre><code>content-type: text/event-stream
+data: {"method":"notifications/message","params":{"level":"info","data":"Lendo 1.200 pedidos"},...}
+data: {"method":"notifications/progress","params":{"progressToken":"exp-1","progress":0.0,...}}
+   ...
+data: {"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":"pedidos-2026-11.xlsx"}],...}}</code></pre></div>
+
+<h3>2. O preço: o servidor perde a voz</h3>
+<p>Rodamos as duas ferramentas da série nos três modos, com o cliente do SDK:</p>
+<div class="tw"><table>
+<tr><th>Modo</th><th>Sessão</th><th>Instância qualquer</th><th>Logs e progresso</th><th>Sampling</th></tr>
+<tr><td>Padrão</td><td>Sim</td><td><span class="lost">404</span></td><td>Chegaram</td><td>Funcionou</td></tr>
+<tr><td><code>stateless_http</code></td><td>Não</td><td>Funcionou</td><td>Chegaram</td><td><span class="lost">Travou até o cliente desistir</span></td></tr>
+<tr><td>+ <code>json_response</code></td><td>Não</td><td>Funcionou</td><td><span class="lost">Nenhum</span></td><td><span class="lost">Travou até o cliente desistir</span></td></tr>
+</table></div>
+<p class="note">Medido para esta lição com o SDK Python 1.30.0 e duas instâncias locais no lugar do balanceador. O cliente desistia do sampling após 5 s.</p>
+<p>O curso lista o que <code>stateless_http=True</code> tira: identificador de sessão, pedidos do servidor ao cliente (o stream GET), sampling, relatórios de progresso e assinaturas. E diz que <code>json_response=True</code> tira o streaming: o cliente só recebe o resultado final, sem progresso e sem logs.</p>
+<p><strong>Uma diferença entre o curso e o teste:</strong> no modo só <code>stateless_http</code>, logs e progresso ainda chegaram, pelo stream da resposta do POST. O que quebrou com certeza foi o sampling. Para a prova, responda como o curso: stateless perde sampling e progresso.</p>
+
+<h3>3. Escolher pelo que as ferramentas precisam</h3>
+<div class="tw"><table>
+<tr><th>Se as ferramentas…</th><th>Use</th></tr>
+<tr><td>Pedem sampling ou roots ao cliente</td><td>O modo padrão, com sessão, e uma forma de cada cliente voltar à mesma instância</td></tr>
+<tr><td>Só recebem argumentos e devolvem resultados, mas são lentas</td><td><code>stateless_http=True</code>, se o seu teste mostrar o progresso chegando</td></tr>
+<tr><td>São rápidas, e o cliente quer JSON simples</td><td><code>stateless_http=True</code> e <code>json_response=True</code></td></tr>
+</table></div>
+<p>No servidor <code>loja</code>, <code>exportar_pedidos</code> aguenta o modo stateless. <code>resumir_avaliacoes</code> não, porque depende de sampling. Uma saída é separar as duas em servidores diferentes, cada um com o modo que lhe serve.</p>
+
+<h3>4. Contra a surpresa: teste com o transporte de produção</h3>
+<p>O curso insiste: um servidor que funciona por STDIO, ou em HTTP com as opções padrão, pode falhar quando você liga <code>stateless_http</code> ou <code>json_response</code>. Teste com o mesmo transporte e as mesmas opções que vai usar em produção, com mais de uma instância.</p>
+
+<div class="tw"><table>
+<tr><th>Problema</th><th>Correção</th><th>O que ainda sobra</th></tr>
+<tr><td>Sessão presa a uma instância</td><td><code>stateless_http=True</code></td><td>Sem sampling e sem pedidos do servidor</td></tr>
+<tr><td>Cliente só quer JSON</td><td><code>json_response=True</code></td><td>Sem progresso e sem logs</td></tr>
+<tr><td>Ferramenta precisa de sampling</td><td>Modo padrão e cliente fixo numa instância</td><td>Escala mais difícil</td></tr>
+<tr><td>Comportamento muda em produção</td><td>Testar com o transporte real</td><td>Montar o ambiente de teste</td></tr>
+</table></div>
+
+<h3>5. Depois do curso: o protocolo inteiro ficou stateless</h3>
+<div class="panel warn"><b>Protocolo 2026-07-28 <span>breaking change</span></b>
+<p>A revisão 2026-07-28 resolve esse dilema no próprio protocolo. Não há mais sessão, <code>Mcp-Session-Id</code> nem <code>initialize</code>: cada pedido leva versão e capacidades em <code>_meta</code>, então qualquer instância pode atender.</p>
+<p>O sampling não depende mais de um stream aberto: o servidor devolve um <code>InputRequiredResult</code>, e o cliente repete o pedido com as respostas, possivelmente em outra instância. Estado entre chamadas, como um carrinho, passa a ser um identificador criado pelo servidor e enviado como argumento da ferramenta. As opções <code>stateless_http</code> e <code>json_response</code> são do SDK Python versão 1, usado no curso.</p></div>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--purple)"><i><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></i>Termos</div>
+<dl>
+<div><dt>Estado</dt><dd>Dados que o servidor guarda entre um pedido e outro, como a sessão e as capacidades do cliente.<small>Evite: “cache”, que pode ser descartado sem quebrar nada</small></dd></div>
+<div><dt>Stateful</dt><dd>Servidor que depende do estado guardado: o pedido precisa chegar à instância que o tem.<small>Evite: “persistente”</small></dd></div>
+<div><dt>Stateless</dt><dd>Servidor que trata cada pedido sozinho, sem depender de pedidos anteriores.<small>Evite: “sem banco de dados”, pois ele pode ter um</small></dd></div>
+<div><dt>Balanceador de carga</dt><dd>O componente que recebe os pedidos e os reparte entre várias instâncias.<small>Evite: “proxy” sem mais detalhes</small></dd></div>
+<div><dt>Escala horizontal</dt><dd>Aguentar mais carga acrescentando instâncias, em vez de uma máquina maior.<small>Evite: “escalar o servidor”, que não diz como</small></dd></div>
+<div><dt>stateless_http</dt><dd>Opção do <code>FastMCP</code> (SDK v1) que desliga sessões e pedidos do servidor ao cliente.<small>Evite: “modo rápido”</small></dd></div>
+<div><dt>json_response</dt><dd>Opção do <code>FastMCP</code> (SDK v1) que troca a resposta SSE por um único JSON final.<small>Evite: “modo REST”</small></dd></div>
+</dl>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--teal)"><i><svg viewBox="0 0 24 24"><path d="m9 11 3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></i>Teste</div>
+<div class="q"><p>1. Um servidor no modo padrão roda em 4 instâncias atrás de um balanceador que reparte os pedidos em rodízio. Qual sintoma aparece?</p>
+<button>Respostas mais lentas, mas corretas</button>
+<button data-ok>Pedidos com <code>404 Session not found</code> quando caem numa instância que não criou a sessão</button>
+<button>O <code>initialize</code> falha sempre</button>
+<div class="why" hidden>A sessão existe só na memória da instância que respondeu o <code>initialize</code>. Nas outras três, o identificador é desconhecido.</div></div>
+
+<div class="q"><p>2. Segundo o curso, o que um servidor perde com <code>stateless_http=True</code>?</p>
+<button>Só o identificador de sessão</button>
+<button data-ok>Sessão, pedidos do servidor ao cliente (como sampling), progresso e assinaturas</button>
+<button>A capacidade de expor ferramentas</button>
+<div class="why" hidden>Sem sessão, não há stream GET ligado ao cliente, e o servidor não consegue mais iniciar pedidos. As ferramentas continuam funcionando.</div></div>
+
+<div class="q"><p>3. Você liga só <code>json_response=True</code>. O que o cliente deixa de ver numa ferramenta de 3 minutos?</p>
+<button>O resultado final</button>
+<button data-ok>O progresso e os logs, porque a resposta não é mais um stream</button>
+<button>A lista de ferramentas</button>
+<div class="why" hidden>Com <code>application/json</code>, a resposta é uma mensagem só, enviada no fim. Não há onde colocar as notificações.</div></div>
+
+<div class="q"><p>4. O servidor tem uma ferramenta que usa sampling e precisa aguentar muito tráfego. Qual é a opção coerente com o que vimos?</p>
+<button>Ligar <code>stateless_http</code> e manter o sampling</button>
+<button data-ok>Separar essa ferramenta num servidor com sessão, e deixar as outras num servidor stateless</button>
+<button>Ligar <code>json_response</code> para acelerar o sampling</button>
+<div class="why" hidden>Sampling precisa de sessão e de pedidos do servidor ao cliente, que o modo stateless desliga. Separar permite escalar a parte que não depende disso.</div></div>
+
+<div class="q"><p>5. No protocolo 2026-07-28, como o servidor pede sampling sem sessão?</p>
+<button>Abre um GET por conta própria</button>
+<button data-ok>Responde com <code>InputRequiredResult</code>, e o cliente repete o pedido com as respostas</button>
+<button>Não pede: o sampling foi removido</button>
+<div class="why" hidden>O sampling foi depreciado, não removido. Enquanto existir, os pedidos do servidor viajam dentro da resposta, e qualquer instância pode receber a repetição.</div></div>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--sand)"><i><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></i>Fontes</div>
+<ul class="src">
+<li><a href="https://academy.claude.com/courses/model-context-protocol-advanced-topics/state-and-the-streamablehttp-transport">Claude Academy, “MCP: Advanced topics”, lição “State and the StreamableHTTP transport”</a><span class="next">Leia a seguir</span><br>O balanceador, as duas opções e quando usar cada uma. Depois dela vem o teste final do curso.</li>
+<li><a href="https://modelcontextprotocol.io/specification/2025-11-25/basic/transports">Model Context Protocol, “Transports” (2025-11-25)</a><br>Sessões, expiração e as regras de resposta JSON ou SSE.</li>
+<li><a href="https://modelcontextprotocol.io/specification/2026-07-28/changelog">Model Context Protocol, “Key Changes” (2026-07-28)</a><br>Como o protocolo ficou sem estado e o que substituiu as sessões.</li>
+</ul>
+</section>
+
+</main>
+<script>
+document.querySelectorAll('.q').forEach(q=>{
+  const bs=q.querySelectorAll('button'),why=q.querySelector('.why');
+  why.setAttribute('role','status');
+  bs.forEach(b=>b.onclick=()=>{
+    bs.forEach(x=>{x.disabled=true;if('ok' in x.dataset)x.classList.add('ok')});
+    if(!('ok' in b.dataset))b.classList.add('no');
+    why.hidden=false;
+  });
+});
+</script>
+</body>
+</html>
