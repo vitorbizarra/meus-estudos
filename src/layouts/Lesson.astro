@@ -1,0 +1,46 @@
+---
+import Base from "./Base.astro";
+import { lessons, type Lesson as LessonData } from "../lib/lessons";
+
+interface Props {
+  lesson: LessonData;
+}
+
+const { lesson } = Astro.props;
+const i = lessons.findIndex((l) => l.url === lesson.url);
+const prev = lessons[i - 1];
+const next = lessons[i + 1];
+---
+
+<Base title={lesson.title} description={lesson.description}>
+  <nav class="crumbs" aria-label="Navegação">
+    <a href="/">Meus estudos</a>
+    <span aria-hidden="true">/</span>
+    <a href={`/#${lesson.topic.slug}`}>{lesson.topic.title}</a>
+  </nav>
+
+  <Fragment set:html={lesson.html} />
+
+  <nav class="pager" aria-label="Outras lições">
+    {
+      prev ? (
+        <a href={prev.url}>
+          <small>Anterior</small>
+          {prev.title}
+        </a>
+      ) : (
+        <span />
+      )
+    }
+    {
+      next && (
+        <a href={next.url} class="pager-next">
+          <small>Próxima</small>
+          {next.title}
+        </a>
+      )
+    }
+  </nav>
+</Base>
+
+<script src="../scripts/quiz.js"></script>

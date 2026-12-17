@@ -1,0 +1,33 @@
+---
+import Base from "../layouts/Base.astro";
+import { lessons, topics } from "../lib/lessons";
+
+const description =
+  "Lições curtas, em português. Cada uma ensina um conceito a partir do problema que o torna necessário.";
+---
+
+<Base title="Meus estudos" description={description}>
+  <h1>Meus estudos</h1>
+  <p class="promise">{description}</p>
+  <p class="note">{topics.length} tópicos · {lessons.length} lições, na ordem sugerida de leitura.</p>
+
+  {
+    topics.map((topic, n) => (
+      <section id={topic.slug} class="topic">
+        <div class="sec" style="--c:var(--blue)">
+          <i>{String(n + 1).padStart(2, "0")}</i>
+          {topic.title}
+        </div>
+        {topic.intro && <p class="note" set:html={topic.intro} />}
+        <ol class="lessons">
+          {topic.lessons.map((lesson) => (
+            <li>
+              <a href={lesson.url}>{lesson.title}</a>
+              <p>{lesson.description}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+    ))
+  }
+</Base>

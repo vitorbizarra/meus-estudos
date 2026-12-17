@@ -1,0 +1,15 @@
+---
+import Lesson from "../../layouts/Lesson.astro";
+import { lessons } from "../../lib/lessons";
+
+export function getStaticPaths() {
+  return lessons.map((lesson) => ({
+    params: { topic: lesson.topic.slug, lesson: lesson.slug },
+    props: { lesson },
+  }));
+}
+
+const { lesson } = Astro.props;
+---
+
+<Lesson lesson={lesson} />
