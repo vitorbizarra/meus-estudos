@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Notificações de log e de progresso: a ferramenta lenta que avisa o que está fazendo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Oxanium:wght@600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#FFFFFF;--subtle:#F5F7F9;
+  --ink:#1B2632;--body:#263444;--muted:#4A5D72;--faint:#677A8E;
+  --line:#E3E8ED;--line2:#CBD3DB;
+  --sand-bg:#FCFAF7;--sand-bd:#E6D5C1;--sand-ink:#5B4630;
+  --term:#5A4BD1;--term-bg:#ECEAFB;
+  --ok:#2F8A5B;--ok-bg:#E3F3EA;--no:#B83A31;--no-bg:#FBE6E3;
+  --blue:#3767A8;--amber:#B87A12;--purple:#5A4BD1;--green:#2F8A5B;--teal:#0E7C86;--sand:#8A6A3F;
+  --back:#C9A96E;
+  --sans:Onest,system-ui,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--body);font:400 16px/1.65 var(--sans)}
+main{max-width:760px;margin:0 auto;padding:48px 16px 80px}
+h1{font-weight:700;font-size:clamp(24px,3.4vw,30px);line-height:1.2;letter-spacing:-.03em;color:var(--ink);margin:0 0 8px;text-wrap:balance}
+.promise{font-size:17px;color:var(--muted);margin:0 0 28px}
+section{margin-top:52px}
+.sec{display:flex;align-items:center;gap:10px;margin:0 0 12px;font:600 12px/1 Oxanium,var(--sans);text-transform:uppercase;letter-spacing:.08em;color:var(--c)}
+.sec i{width:26px;height:26px;border-radius:4px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 12%,transparent)}
+.sec svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+h2{font-weight:600;font-size:20px;line-height:1.3;letter-spacing:-.03em;color:var(--ink);margin:0 0 12px;text-wrap:balance}
+h3{font-weight:600;font-size:16px;color:var(--ink);margin:28px 0 8px}
+p{margin:0 0 14px}
+a{color:var(--blue)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+code{font:400 .88em var(--mono);background:var(--subtle);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+pre{font-variant-ligatures:none;background:#0F161E;color:#D9DFE5;border-radius:4px;padding:16px;overflow-x:auto;font:400 13px/1.6 var(--mono);margin:0 0 14px}
+pre code{background:none;border:0;padding:0;font-size:inherit;color:inherit}
+.fig{margin:20px 0;overflow-x:auto}
+.fig svg{display:block;width:100%;min-width:600px;height:auto}
+svg text{font-family:var(--sans)}
+svg .m{font-family:var(--mono)}
+.panel{border:1px solid var(--line);border-radius:4px;padding:16px;margin:20px 0}
+.panel>b{display:block;font-weight:500;color:var(--ink);margin-bottom:10px}
+.panel>b span{float:right;margin-left:12px;font:500 14px var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.panel p{margin:0}
+.panel pre{margin:0}
+.panel+.panel{margin-top:-8px}
+.panel.warn{border-color:var(--amber);background:color-mix(in srgb,var(--amber) 6%,transparent)}
+.panel.warn>b{color:var(--amber)}
+.panel.warn p+p{margin-top:10px}
+.lost{background:var(--no-bg);color:var(--no);border-radius:4px;padding:1px 3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.key{background:var(--sand-bg);border:1px solid var(--sand-bd);border-radius:4px;padding:16px 18px;margin:24px 0}
+.key strong{display:block;font-weight:600;color:var(--sand-ink);margin-bottom:4px}
+.key p{margin:0}
+.tw{overflow-x:auto;margin:16px 0}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--muted);border-bottom-color:var(--line2)}
+td:first-child{font-weight:500;color:var(--ink)}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+dl{margin:0}
+dl div{padding:12px 0;border-bottom:1px solid var(--line)}
+dt{display:inline-block;font-weight:500;color:var(--term);background:var(--term-bg);border-radius:4px;padding:1px 8px}
+dd{margin:6px 0 0}
+dd small{display:block;font-size:14px;color:var(--faint)}
+.q{border:1px solid var(--line);border-radius:4px;padding:18px;margin:0 0 16px}
+.q>p{font-weight:500;color:var(--ink)}
+.q button{display:block;width:100%;text-align:left;font:500 15px/1.45 var(--sans);color:var(--body);background:var(--bg);border:1px solid var(--line2);border-radius:4px;padding:11px 14px;margin-top:8px;cursor:pointer}
+.q button:hover:enabled{background:var(--subtle)}
+.q button:disabled{cursor:default}
+.q button.ok{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+.q button.no{background:var(--no-bg);border-color:var(--no);color:var(--no)}
+.why{margin:14px 0 0}
+.src{list-style:none;padding:0;margin:0}
+.src li{padding:12px 0;border-bottom:1px solid var(--line)}
+.next{display:inline-block;font-size:13px;font-weight:500;color:var(--ok);background:var(--ok-bg);border-radius:4px;padding:1px 8px;margin-left:6px}
+.note{font-size:14px;color:var(--muted)}
+@media print{
+  main{max-width:none;padding:0}
+  .why{display:block!important}
+  .q,.panel,.fig,pre{break-inside:avoid}
+  pre{background:#fff;color:#1B2632;border:1px solid var(--line2);white-space:pre-wrap}
+  .q button[data-ok]{background:var(--ok-bg);border-color:var(--ok)}
+}
+</style>
+</head>
+<body>
+<main>
+<h1>Notificações de log e de progresso: a ferramenta lenta que avisa o que está fazendo</h1>
+<p class="promise">Por que uma chamada de ferramenta demorada parece travada, e como o servidor manda notícias antes da resposta final.</p>
+
+<div class="fig">
+<svg viewBox="0 0 728 200" role="img" aria-label="Mapa: o cliente chama a ferramenta exportar_pedidos no servidor da loja. Enquanto ela roda, o servidor envia notificações de log e de progresso ao cliente, que as mostra na tela do painel. No fim vem o resultado.">
+<defs><marker id="b" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="s" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--back)"/></marker></defs>
+<rect x="1" y="10" width="300" height="180" rx="4" fill="none" stroke="var(--line2)"/>
+<text x="16" y="34" font-size="14" font-weight="500" fill="var(--muted)">Host: o painel interno</text>
+<rect x="20" y="70" width="110" height="50" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="75" y="100" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Tela</text>
+<rect x="170" y="70" width="116" height="50" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="228" y="100" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Cliente MCP</text>
+<path d="M168 95H132" stroke="var(--back)" stroke-width="2" fill="none" marker-end="url(#s)"/>
+<rect x="470" y="70" width="140" height="50" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="540" y="91" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Servidor</text><text x="540" y="109" font-size="13" text-anchor="middle" fill="var(--muted)">loja</text>
+<path d="M288 84H468" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)"/>
+<text x="378" y="76" font-size="12" text-anchor="middle" class="m" fill="var(--muted)">tools/call</text>
+<rect x="318" y="130" width="140" height="56" rx="4" fill="var(--sand-bg)" stroke="var(--sand-bd)" stroke-width="1.5"/>
+<text x="388" y="153" font-size="14" font-weight="600" text-anchor="middle" fill="var(--sand-ink)">Notificações</text>
+<text x="388" y="172" font-size="12" text-anchor="middle" fill="var(--sand-ink)">log e progresso</text>
+<path d="M540 122V158H460" stroke="var(--back)" stroke-width="2" fill="none"/>
+<path d="M316 158H228V122" stroke="var(--back)" stroke-width="2" fill="none" marker-end="url(#s)"/>
+<rect x="650" y="70" width="70" height="50" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="685" y="100" font-size="14" font-weight="500" text-anchor="middle" fill="var(--ink)">Pedidos</text>
+<path d="M612 95H648" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)"/>
+</svg>
+</div>
+
+<section>
+<div class="sec" style="--c:var(--blue)"><i><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></i>O cenário</div>
+<h2>Uma exportação que leva minutos</h2>
+<p>No painel interno, a equipe de atendimento pede ao assistente: “exporte os pedidos de novembro”. O modelo chama a ferramenta <code>exportar_pedidos</code> do servidor <code>loja</code>, que faz três etapas:</p>
+<div class="tw"><table>
+<tr><th>Etapa</th><th>O que faz</th><th>Tempo</th></tr>
+<tr><td>1</td><td>Lê os 1.200 pedidos do mês</td><td class="num">≈ 1 min</td></tr>
+<tr><td>2</td><td>Calcula o frete de cada um</td><td class="num">≈ 1 min</td></tr>
+<tr><td>3</td><td>Gera a planilha <code>pedidos-2026-11.xlsx</code></td><td class="num">≈ 1 min</td></tr>
+</table></div>
+<p class="note">Os tempos são ilustrativos. O que importa é que a ferramenta leva minutos, não segundos.</p>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--no)"><i><svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></i>O que quebra</div>
+<h2>Três minutos de silêncio</h2>
+<p>O cliente envia <code>tools/call</code> e espera a resposta. Até ela chegar, a tela não tem nada novo para mostrar:</p>
+<div class="fig">
+<svg viewBox="0 0 728 130" role="img" aria-label="Linha do tempo: a chamada começa em 0 minutos e a resposta só chega aos 3 minutos. Nesse intervalo a tela mostra só executando. Aos 40 segundos a atendente pede de novo.">
+<defs><marker id="b2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="s2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--back)"/></marker></defs>
+<path d="M40 70H690" stroke="var(--line2)" stroke-width="2"/>
+<text x="40" y="100" font-size="12" text-anchor="middle" class="m" fill="var(--muted)">0:00</text>
+<text x="170" y="100" font-size="12" text-anchor="middle" class="m" fill="var(--muted)">0:40</text>
+<text x="690" y="100" font-size="12" text-anchor="middle" class="m" fill="var(--muted)">3:00</text>
+<path d="M40 20V64" stroke="var(--blue)" stroke-width="2" marker-end="url(#b2)"/><text x="50" y="30" font-size="13" fill="var(--ink)">tools/call</text>
+<rect x="190" y="52" width="480" height="36" rx="4" fill="var(--subtle)" stroke="var(--line2)"/><text x="430" y="75" font-size="13" text-anchor="middle" fill="var(--muted)">A tela mostra só “executando exportar_pedidos…”</text>
+<path d="M170 20V64" stroke="var(--no)" stroke-width="2"/><text x="180" y="30" font-size="13" fill="var(--no)">a atendente pede de novo</text>
+<path d="M690 20V64" stroke="var(--back)" stroke-width="2" marker-end="url(#s2)"/><text x="680" y="30" font-size="13" text-anchor="end" fill="var(--ink)">resultado</text>
+<text x="40" y="124" font-size="13" fill="var(--muted)">Nenhuma mensagem chega ao cliente entre 0:00 e 3:00.</text>
+</svg>
+</div>
+<ul>
+<li><strong>Parece travado.</strong> Aos 40 segundos, a atendente não sabe se a ferramenta está trabalhando ou parou. Ela pede de novo, e o servidor passa a gerar duas planilhas iguais ao mesmo tempo.</li>
+<li><strong>Não dá para estimar.</strong> Ela não sabe se faltam 10 segundos ou 10 minutos, então não sabe se espera ou faz outra coisa.</li>
+<li><strong>Não dá para diagnosticar.</strong> Num dia a exportação leva 9 minutos. O desenvolvedor não sabe qual das três etapas ficou lenta, porque nada saiu do servidor até o fim.</li>
+</ul>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--amber)"><i><svg viewBox="0 0 24 24"><path d="M18 11a7 7 0 1 1-14 0a7 7 0 0 1 14 0M21 21l-4.3-4.3"/></svg></i>Por que quebra</div>
+<h2>Um pedido tem uma única resposta, e ela vem no fim</h2>
+<p><code>tools/call</code> é um par pedido e resposta: o cliente manda um pedido com um <code>id</code>, e o servidor manda <strong>uma</strong> resposta com o mesmo <code>id</code>. A resposta só pode sair quando a planilha estiver pronta, porque ela leva o resultado.</p>
+<p>O servidor sabe o tempo todo em que etapa está. Falta um tipo de mensagem para contar isso no meio do caminho, sem encerrar a chamada.</p>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--purple)"><i><svg viewBox="0 0 24 24"><path d="M20.6 13.4 12 22l-9-9V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01"/></svg></i>O nome técnico</div>
+<h2>Notificações</h2>
+<p>No MCP, uma <strong>notificação</strong> é uma mensagem JSON-RPC <strong>sem <code>id</code></strong>: quem envia não espera resposta. Por isso o servidor pode mandar quantas quiser enquanto a chamada continua aberta. O curso usa dois tipos:</p>
+<div class="tw"><table>
+<tr><th>Tipo</th><th>Método</th><th>Para que serve</th><th>Ligado a</th></tr>
+<tr><td>Log</td><td><code>notifications/message</code></td><td>Texto sobre o que está acontecendo, com um nível como <code>info</code> ou <code>error</code></td><td>A sessão</td></tr>
+<tr><td>Progresso</td><td><code>notifications/progress</code></td><td>Quanto já foi feito de quanto, e uma mensagem curta</td><td>Um pedido específico</td></tr>
+</table></div>
+<p>O progresso precisa saber <strong>de qual pedido</strong> está falando, porque o cliente pode ter várias chamadas abertas. Para isso existe o <strong>progress token</strong>: o cliente coloca um identificador no pedido, e o servidor repete esse identificador em cada notificação.</p>
+<div class="panel"><b>Pedido do cliente <span>tools/call</span></b>
+<pre><code>{ "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+  "params": { "name": "exportar_pedidos", "arguments": { "mes": "2026-11" },
+              "_meta": { "progressToken": 1 } } }</code></pre></div>
+<div class="panel"><b>Notificação do servidor <span>sem id</span></b>
+<pre><code>{ "jsonrpc": "2.0", "method": "notifications/progress",
+  "params": { "progressToken": 1, "progress": 1, "total": 3,
+              "message": "Calculando frete" } }</code></pre></div>
+<div class="key"><strong>A ideia central</strong><p>A resposta diz como terminou. As notificações dizem o que está acontecendo enquanto não termina. Elas não mudam o resultado: o cliente pode mostrá-las, filtrá-las ou ignorá-las.</p></div>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--green)"><i><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4L15 12l-3-3z"/></svg></i>Como resolver</div>
+<h2>O servidor narra, o cliente mostra</h2>
+
+<h3>1. Contra o “parece travado”: progresso a cada etapa</h3>
+<p>A ferramenta recebe um <code>Context</code>. <code>report_progress</code> envia a notificação de progresso, e <code>info</code> envia um log:</p>
+<pre><code>from mcp.server.fastmcp import FastMCP, Context
+
+mcp = FastMCP("loja")
+
+@mcp.tool()
+async def exportar_pedidos(mes: str, ctx: Context) -&gt; str:
+    """Gera a planilha de pedidos de um mês."""
+    etapas = ["Lendo 1.200 pedidos", "Calculando frete", "Gerando planilha"]
+    for i, etapa in enumerate(etapas):
+        await ctx.info(etapa)
+        await ctx.report_progress(i, len(etapas), message=etapa)
+        await executar(etapa, mes)
+    await ctx.report_progress(3, 3, message="Pronto")
+    return f"pedidos-{mes}.xlsx"</code></pre>
+<p>A especificação traz três regras para o progresso:</p>
+<ul>
+<li><code>progress</code> precisa <strong>aumentar</strong> a cada notificação, mesmo quando o total é desconhecido.</li>
+<li><code>total</code> é opcional. Sem ele, o cliente mostra “3 etapas feitas”, mas não uma porcentagem.</li>
+<li>As notificações param quando a chamada termina, e só podem usar tokens de pedidos ainda abertos.</li>
+</ul>
+
+<h3>2. Contra a tela vazia: o cliente registra quem recebe cada tipo</h3>
+<p>No SDK Python, o log se recebe <strong>por sessão</strong>, e o progresso <strong>por chamada</strong>:</p>
+<pre><code>async def logging_callback(params):          # toda a sessão
+    print(params.level, params.data)
+
+async def progress_callback(progress, total, message):   # uma chamada
+    print(f"{progress / total:.0%} {message}")
+
+async with ClientSession(read, write, logging_callback=logging_callback) as session:
+    await session.initialize()
+    await session.call_tool("exportar_pedidos", {"mes": "2026-11"},
+                            progress_callback=progress_callback)</code></pre>
+<p>Ao receber <code>progress_callback</code>, o SDK cria o <code>progressToken</code> sozinho. Rodamos este exemplo, com cada etapa encurtada para 0,3 s:</p>
+<div class="panel"><b>O que o cliente recebeu <span>tempo desde o pedido</span></b>
+<pre><code>0.00s  log        info  Lendo 1.200 pedidos
+0.01s  progresso  0/3   Lendo 1.200 pedidos
+0.32s  log        info  Calculando frete
+0.32s  progresso  1/3   Calculando frete
+0.62s  log        info  Gerando planilha
+0.62s  progresso  2/3   Gerando planilha
+0.93s  progresso  3/3   Pronto
+0.93s  resultado        pedidos-2026-11.xlsx</code></pre></div>
+<p>Antes da resposta, chegaram sete mensagens. O host decide como mostrá-las: um terminal imprime, um aplicativo web envia à página e um aplicativo de desktop atualiza uma barra de progresso.</p>
+<p class="note">Saída gerada para esta lição com o SDK Python 1.30.0, a versão 1 usada no curso. A ferramenta de teste espera 0,3 s por etapa em vez de trabalhar de verdade.</p>
+
+<h3>3. Contra o diagnóstico às cegas: níveis de log</h3>
+<p>Cada log tem um nível, do menos ao mais grave: <code>debug</code>, <code>info</code>, <code>notice</code>, <code>warning</code>, <code>error</code>, <code>critical</code>, <code>alert</code> e <code>emergency</code>. Pode ter também um <code>logger</code>, como <code>"frete"</code>, para dizer de que parte do servidor veio. No dia dos 9 minutos, um <code>warning</code> “cálculo de frete levou 7 min” aponta a etapa lenta.</p>
+<p>O cliente pode pedir menos ruído com <code>logging/setLevel</code>, por exemplo <code>{"level": "warning"}</code>. Depois disso, o servidor só envia logs desse nível para cima.</p>
+
+<h3>4. Contra o vazamento e a enxurrada: o que não mandar</h3>
+<ul>
+<li><strong>Nada sensível.</strong> A especificação proíbe senhas e chaves, dados pessoais e detalhes internos que ajudem um ataque. O log “Lendo pedido de maria@exemplo.com” não deveria existir.</li>
+<li><strong>Nada em excesso.</strong> Os dois lados devem limitar a frequência. Uma notificação por pedido seriam 1.200 mensagens. Uma por etapa, ou a cada 5%, basta.</li>
+</ul>
+
+<div class="tw"><table>
+<tr><th>Problema</th><th>Correção</th><th>O que ainda sobra</th></tr>
+<tr><td>Parece travado</td><td><code>notifications/progress</code></td><td>O host precisa mostrar o progresso</td></tr>
+<tr><td>Não dá para estimar</td><td>Enviar <code>total</code></td><td>Etapas de tamanhos diferentes distorcem a porcentagem</td></tr>
+<tr><td>Diagnóstico às cegas</td><td><code>notifications/message</code> com nível e logger</td><td>Escolher o que vale registrar</td></tr>
+<tr><td>Dados vazando</td><td>Nunca logar segredos nem dados pessoais</td><td>Revisar cada mensagem nova</td></tr>
+<tr><td>Enxurrada de mensagens</td><td>Uma notificação por etapa e <code>setLevel</code></td><td>Calibrar a frequência</td></tr>
+</table></div>
+<p><strong>Notificações não cancelam nada.</strong> Elas mostram que a exportação continua, o que reduz o pedido duplicado, mas não impedem que alguém peça de novo.</p>
+
+<h3>5. Antes de usar: o log mudou, o progresso ficou</h3>
+<div class="panel warn"><b>Protocolo 2026-07-28 <span>deprecated</span></b>
+<p>O curso ensina o MCP de antes da revisão 2026-07-28. Nela, o <strong>logging</strong> foi depreciado: a recomendação é escrever em <code>stderr</code> (no stdio) ou usar OpenTelemetry. <code>logging/setLevel</code> foi removido, e o nível passou a vir em cada pedido, no campo <code>io.modelcontextprotocol/logLevel</code> de <code>_meta</code>. Sem esse campo, o servidor não pode enviar <code>notifications/message</code>.</p>
+<p>O <strong>progresso</strong> continua, com as mesmas regras. Ele agora só anda em um sentido: o cliente cria o token, e o servidor envia o progresso.</p></div>
+<p>Para a prova do curso, estude os dois tipos como descritos aqui.</p>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--purple)"><i><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></i>Termos</div>
+<dl>
+<div><dt>Notificação</dt><dd>Mensagem JSON-RPC sem <code>id</code>, que não recebe resposta.<small>Evite: “evento”, “callback”</small></dd></div>
+<div><dt>Pedido e resposta</dt><dd>Par de mensagens com o mesmo <code>id</code>: uma pergunta e exatamente uma resposta.<small>Evite: “chamada síncrona”</small></dd></div>
+<div><dt>notifications/message</dt><dd>A notificação de log do servidor, com <code>level</code>, <code>logger</code> opcional e <code>data</code>.<small>Evite: “print do servidor”</small></dd></div>
+<div><dt>notifications/progress</dt><dd>A notificação com <code>progress</code>, <code>total</code> opcional e <code>message</code> de um pedido em andamento.<small>Evite: “status”</small></dd></div>
+<div><dt>Progress token</dt><dd>Identificador que o cliente põe em <code>_meta</code> do pedido e que o servidor repete em cada notificação de progresso.<small>Evite: “id da chamada”, que é outro campo</small></dd></div>
+<div><dt>Nível de log</dt><dd>A gravidade de uma mensagem, de <code>debug</code> a <code>emergency</code>, como no syslog.<small>Evite: “prioridade”</small></dd></div>
+<div><dt>Context</dt><dd>O objeto que o SDK entrega à ferramenta, com <code>info</code>, <code>report_progress</code> e a sessão.<small>Evite: “contexto do modelo”, que é outra coisa</small></dd></div>
+</dl>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--teal)"><i><svg viewBox="0 0 24 24"><path d="m9 11 3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></i>Teste</div>
+<div class="q"><p>1. O cliente tem duas chamadas abertas no mesmo servidor: <code>exportar_pedidos</code> e <code>exportar_estoque</code>. Chega <code>notifications/progress</code> com <code>progress: 2</code>. Como o cliente sabe a qual chamada ela se refere?</p>
+<button>Pelo <code>id</code> da notificação</button>
+<button data-ok>Pelo <code>progressToken</code>, que cada pedido enviou em <code>_meta</code></button>
+<button>Pela ordem de chegada</button>
+<div class="why" hidden>Notificações não têm <code>id</code>. O token de progresso é o que liga cada notificação ao pedido que o criou, e ele precisa ser único entre os pedidos abertos.</div></div>
+
+<div class="q"><p>2. Um servidor envia, para a mesma chamada, <code>progress</code> 10, 40, 30, 80. O que está errado?</p>
+<button>Faltou o <code>total</code></button>
+<button data-ok>O progresso precisa aumentar a cada notificação, e caiu de 40 para 30</button>
+<button>Nada, o progresso pode voltar</button>
+<div class="why" hidden>A especificação exige que <code>progress</code> aumente a cada notificação, mesmo sem total. O <code>total</code> é opcional.</div></div>
+
+<div class="q"><p>3. No SDK Python do curso, você quer uma barra de progresso para uma única chamada. Onde passa a função?</p>
+<button>Em <code>ClientSession(..., logging_callback=...)</code></button>
+<button data-ok>Em <code>session.call_tool(..., progress_callback=...)</code></button>
+<button>Em <code>ctx.report_progress</code></button>
+<div class="why" hidden>O progresso é por chamada, então a função vai em <code>call_tool</code>. O log é por sessão, então vai em <code>ClientSession</code>. <code>report_progress</code> é o lado do servidor.</div></div>
+
+<div class="q"><p>4. Para facilitar o suporte, um desenvolvedor quer logar “Login de joao@exemplo.com com o token abc123”. O que dizer?</p>
+<button>Ótimo, use o nível <code>debug</code> para esconder</button>
+<button data-ok>A especificação proíbe credenciais e dados pessoais em logs, em qualquer nível</button>
+<button>Só é problema no HTTP</button>
+<div class="why" hidden>Os logs vão para o cliente, que pode mostrá-los e guardá-los. Segredos e dados pessoais não devem estar neles. Registre só, por exemplo, “login aceito”.</div></div>
+
+<div class="q"><p>5. Numa implementação nova, no protocolo 2026-07-28, o que muda para cada tipo?</p>
+<button>Os dois foram removidos</button>
+<button data-ok>O log foi depreciado (use stderr ou OpenTelemetry), e o progresso continua</button>
+<button>O progresso foi depreciado, e o log continua</button>
+<div class="why" hidden>A revisão deprecia o logging e remove <code>logging/setLevel</code>. <code>notifications/progress</code> continua, com as mesmas regras.</div></div>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--sand)"><i><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></i>Fontes</div>
+<ul class="src">
+<li><a href="https://academy.claude.com/courses/model-context-protocol-advanced-topics/log-and-progress-notifications">Claude Academy, “MCP: Advanced topics”, lição “Log and progress notifications”</a><span class="next">Leia a seguir</span><br>A lição do curso, com a ferramenta <code>research</code> e o código do cliente. Em seguida vem o “Notifications walkthrough”.</li>
+<li><a href="https://modelcontextprotocol.io/specification/2025-11-25/basic/utilities/progress">Model Context Protocol, “Progress” (2025-11-25)</a><br>O token, os campos e as regras das notificações de progresso.</li>
+<li><a href="https://modelcontextprotocol.io/specification/2025-11-25/server/utilities/logging">Model Context Protocol, “Logging” (2025-11-25)</a><br>Níveis, <code>logging/setLevel</code> e o que nunca colocar num log.</li>
+<li><a href="https://modelcontextprotocol.io/specification/2026-07-28/changelog">Model Context Protocol, “Key Changes” (2026-07-28)</a><br>A depreciação do logging e o nível de log por pedido.</li>
+</ul>
+</section>
+
+</main>
+<script>
+document.querySelectorAll('.q').forEach(q=>{
+  const bs=q.querySelectorAll('button'),why=q.querySelector('.why');
+  why.setAttribute('role','status');
+  bs.forEach(b=>b.onclick=()=>{
+    bs.forEach(x=>{x.disabled=true;if('ok' in x.dataset)x.classList.add('ok')});
+    if(!('ok' in b.dataset))b.classList.add('no');
+    why.hidden=false;
+  });
+});
+</script>
+</body>
+</html>
