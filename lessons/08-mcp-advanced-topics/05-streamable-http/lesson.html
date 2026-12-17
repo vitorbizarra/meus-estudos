@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>StreamableHTTP: como o servidor fala primeiro numa conexão HTTP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Oxanium:wght@600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#FFFFFF;--subtle:#F5F7F9;
+  --ink:#1B2632;--body:#263444;--muted:#4A5D72;--faint:#677A8E;
+  --line:#E3E8ED;--line2:#CBD3DB;
+  --sand-bg:#FCFAF7;--sand-bd:#E6D5C1;--sand-ink:#5B4630;
+  --term:#5A4BD1;--term-bg:#ECEAFB;
+  --ok:#2F8A5B;--ok-bg:#E3F3EA;--no:#B83A31;--no-bg:#FBE6E3;
+  --blue:#3767A8;--amber:#B87A12;--purple:#5A4BD1;--green:#2F8A5B;--teal:#0E7C86;--sand:#8A6A3F;
+  --back:#C9A96E;
+  --sans:Onest,system-ui,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--body);font:400 16px/1.65 var(--sans)}
+main{max-width:760px;margin:0 auto;padding:48px 16px 80px}
+h1{font-weight:700;font-size:clamp(24px,3.4vw,30px);line-height:1.2;letter-spacing:-.03em;color:var(--ink);margin:0 0 8px;text-wrap:balance}
+.promise{font-size:17px;color:var(--muted);margin:0 0 28px}
+section{margin-top:52px}
+.sec{display:flex;align-items:center;gap:10px;margin:0 0 12px;font:600 12px/1 Oxanium,var(--sans);text-transform:uppercase;letter-spacing:.08em;color:var(--c)}
+.sec i{width:26px;height:26px;border-radius:4px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 12%,transparent)}
+.sec svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+h2{font-weight:600;font-size:20px;line-height:1.3;letter-spacing:-.03em;color:var(--ink);margin:0 0 12px;text-wrap:balance}
+h3{font-weight:600;font-size:16px;color:var(--ink);margin:28px 0 8px}
+p{margin:0 0 14px}
+a{color:var(--blue)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+code{font:400 .88em var(--mono);background:var(--subtle);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+pre{font-variant-ligatures:none;background:#0F161E;color:#D9DFE5;border-radius:4px;padding:16px;overflow-x:auto;font:400 13px/1.6 var(--mono);margin:0 0 14px}
+pre code{background:none;border:0;padding:0;font-size:inherit;color:inherit}
+.fig{margin:20px 0;overflow-x:auto}
+.fig svg{display:block;width:100%;min-width:600px;height:auto}
+svg text{font-family:var(--sans)}
+svg .m{font-family:var(--mono)}
+.panel{border:1px solid var(--line);border-radius:4px;padding:16px;margin:20px 0}
+.panel>b{display:block;font-weight:500;color:var(--ink);margin-bottom:10px}
+.panel>b span{float:right;margin-left:12px;font:500 14px var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.panel p{margin:0}
+.panel pre{margin:0}
+.panel+.panel{margin-top:-8px}
+.panel.warn{border-color:var(--amber);background:color-mix(in srgb,var(--amber) 6%,transparent)}
+.panel.warn>b{color:var(--amber)}
+.panel.warn p+p{margin-top:10px}
+.lost{background:var(--no-bg);color:var(--no);border-radius:4px;padding:1px 3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.key{background:var(--sand-bg);border:1px solid var(--sand-bd);border-radius:4px;padding:16px 18px;margin:24px 0}
+.key strong{display:block;font-weight:600;color:var(--sand-ink);margin-bottom:4px}
+.key p{margin:0}
+.tw{overflow-x:auto;margin:16px 0}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--muted);border-bottom-color:var(--line2)}
+td:first-child{font-weight:500;color:var(--ink)}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+dl{margin:0}
+dl div{padding:12px 0;border-bottom:1px solid var(--line)}
+dt{display:inline-block;font-weight:500;color:var(--term);background:var(--term-bg);border-radius:4px;padding:1px 8px}
+dd{margin:6px 0 0}
+dd small{display:block;font-size:14px;color:var(--faint)}
+.q{border:1px solid var(--line);border-radius:4px;padding:18px;margin:0 0 16px}
+.q>p{font-weight:500;color:var(--ink)}
+.q button{display:block;width:100%;text-align:left;font:500 15px/1.45 var(--sans);color:var(--body);background:var(--bg);border:1px solid var(--line2);border-radius:4px;padding:11px 14px;margin-top:8px;cursor:pointer}
+.q button:hover:enabled{background:var(--subtle)}
+.q button:disabled{cursor:default}
+.q button.ok{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+.q button.no{background:var(--no-bg);border-color:var(--no);color:var(--no)}
+.why{margin:14px 0 0}
+.src{list-style:none;padding:0;margin:0}
+.src li{padding:12px 0;border-bottom:1px solid var(--line)}
+.next{display:inline-block;font-size:13px;font-weight:500;color:var(--ok);background:var(--ok-bg);border-radius:4px;padding:1px 8px;margin-left:6px}
+.note{font-size:14px;color:var(--muted)}
+@media print{
+  main{max-width:none;padding:0}
+  .why{display:block!important}
+  .q,.panel,.fig,pre{break-inside:avoid}
+  pre{background:#fff;color:#1B2632;border:1px solid var(--line2);white-space:pre-wrap}
+  .q button[data-ok]{background:var(--ok-bg);border-color:var(--ok)}
+}
+</style>
+</head>
+<body>
+<main>
+<h1>StreamableHTTP: como o servidor fala primeiro numa conexão HTTP</h1>
+<p class="promise">Por que o HTTP comum não deixa o servidor enviar progresso ou pedir sampling, e como o StreamableHTTP usa sessões e streams SSE para devolver essa voz a ele.</p>
+
+<div class="fig">
+<svg viewBox="0 0 728 214" role="img" aria-label="Mapa: o cliente fala com o servidor remoto da loja por um único endereço /mcp. Cada mensagem do cliente é um POST. As respostas podem vir como JSON ou como um stream SSE. Um GET abre um stream SSE para o servidor enviar pedidos.">
+<defs><marker id="b" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="s" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--back)"/></marker></defs>
+<rect x="1" y="10" width="220" height="196" rx="4" fill="none" stroke="var(--line2)"/>
+<text x="16" y="34" font-size="14" font-weight="500" fill="var(--muted)">Host: o chat do site</text>
+<rect x="46" y="84" width="130" height="50" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="111" y="114" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Cliente MCP</text>
+<rect x="280" y="30" width="200" height="160" rx="4" fill="var(--sand-bg)" stroke="var(--sand-bd)" stroke-width="1.5"/>
+<text x="380" y="54" font-size="14" font-weight="600" text-anchor="middle" fill="var(--sand-ink)">StreamableHTTP</text>
+<text x="380" y="72" font-size="12" text-anchor="middle" class="m" fill="var(--sand-ink)">/mcp + Mcp-Session-Id</text>
+<path d="M178 96H560" stroke="var(--blue)" stroke-width="2" fill="none" marker-end="url(#b)"/><text x="380" y="90" font-size="12" text-anchor="middle" class="m" fill="var(--muted)">POST: cada mensagem</text>
+<path d="M560 130H180" stroke="var(--back)" stroke-width="2" fill="none" marker-end="url(#s)"/><text x="380" y="124" font-size="12" text-anchor="middle" class="m" fill="var(--muted)">resposta: JSON ou SSE</text>
+<path d="M560 168H180" stroke="var(--back)" stroke-width="2" stroke-dasharray="6 4" fill="none" marker-end="url(#s)"/><text x="380" y="162" font-size="12" text-anchor="middle" class="m" fill="var(--muted)">GET: stream SSE aberto</text>
+<rect x="562" y="84" width="158" height="50" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="641" y="105" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Servidor</text><text x="641" y="123" font-size="13" text-anchor="middle" fill="var(--muted)">loja, na nuvem</text>
+</svg>
+</div>
+
+<section>
+<div class="sec" style="--c:var(--blue)"><i><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></i>O cenário</div>
+<h2>O servidor sai da máquina de cada um</h2>
+<p>Até agora, o servidor <code>loja</code> rodava por STDIO, como processo filho de cada aplicativo. Agora a loja quer um único servidor na nuvem, em <code>https://mcp.loja.com/mcp</code>, usado pelo chat do site, pelo painel e por parceiros. STDIO não serve, porque cliente e servidor estão em máquinas diferentes. O caminho natural é HTTP.</p>
+<p>As ferramentas são as mesmas das lições anteriores: <code>exportar_pedidos</code> envia progresso, e <code>resumir_avaliacoes</code> pede sampling ao cliente.</p>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--no)"><i><svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></i>O que quebra</div>
+<h2>No HTTP comum, o servidor só fala quando perguntado</h2>
+<p>Com HTTP simples, cada mensagem do cliente vira um POST, e o servidor devolve uma resposta. Isso basta para <code>tools/call</code> com uma resposta curta. O resto não tem caminho:</p>
+<div class="fig">
+<svg viewBox="0 0 728 196" role="img" aria-label="Com HTTP simples, o cliente pode enviar pedidos e receber respostas. Mas o servidor não tem como enviar pedidos de sampling nem notificações de progresso ao cliente.">
+<defs><marker id="b2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="s2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--back)"/></marker><marker id="r2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--no)"/></marker></defs>
+<rect x="20" y="70" width="130" height="50" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="85" y="100" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Cliente</text>
+<rect x="578" y="70" width="130" height="50" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="643" y="100" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Servidor</text>
+<path d="M152 30H576" stroke="var(--blue)" stroke-width="2" marker-end="url(#b2)"/><text x="364" y="22" font-size="12" text-anchor="middle" class="m" fill="var(--ink)">✓ POST tools/call</text>
+<path d="M576 62H154" stroke="var(--back)" stroke-width="2" marker-end="url(#s2)"/><text x="364" y="54" font-size="12" text-anchor="middle" class="m" fill="var(--ink)">✓ resposta do POST</text>
+<path d="M576 140H154" stroke="var(--no)" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#r2)"/><text x="364" y="132" font-size="12" text-anchor="middle" class="m" fill="var(--no)">✗ sampling/createMessage</text>
+<path d="M576 176H154" stroke="var(--no)" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#r2)"/><text x="364" y="168" font-size="12" text-anchor="middle" class="m" fill="var(--no)">✗ notifications/progress</text>
+</svg>
+</div>
+<ul>
+<li><strong>Sem sampling.</strong> <code>resumir_avaliacoes</code> precisa enviar <code>sampling/createMessage</code> ao cliente. O chat do site não tem um endereço público para o servidor chamar.</li>
+<li><strong>Sem progresso nem logs.</strong> A exportação de 3 minutos volta a ser um silêncio, porque a única resposta sai no fim.</li>
+<li><strong>Sem memória.</strong> Cada POST chega sozinho. O servidor não sabe que este <code>tools/call</code> vem do mesmo cliente que fez o <code>initialize</code> e declarou <code>sampling</code>.</li>
+</ul>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--amber)"><i><svg viewBox="0 0 24 24"><path d="M18 11a7 7 0 1 1-14 0a7 7 0 0 1 14 0M21 21l-4.3-4.3"/></svg></i>Por que quebra</div>
+<h2>O MCP é uma conversa de mão dupla; o HTTP, não</h2>
+<p>No STDIO, os dois lados escrevem quando querem: o stdin e o stdout ficam abertos o tempo todo. O HTTP é diferente: <strong>só o cliente inicia</strong>, e cada pedido recebe uma resposta. O servidor não consegue abrir uma conexão até o cliente.</p>
+<p>Mas o MCP depende de mensagens que partem do servidor: pedidos (sampling, roots) e notificações (progresso, logs). É preciso manter um canal aberto do servidor para o cliente, e lembrar a que cliente cada canal pertence.</p>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--purple)"><i><svg viewBox="0 0 24 24"><path d="M20.6 13.4 12 22l-9-9V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01"/></svg></i>O nome técnico</div>
+<h2>StreamableHTTP, com SSE e sessão</h2>
+<p>O <strong>StreamableHTTP</strong> é o transporte HTTP do MCP. Ele resolve os três problemas com três peças:</p>
+<div class="tw"><table>
+<tr><th>Peça</th><th>O que é</th><th>Resolve</th></tr>
+<tr><td>Um único endereço</td><td><code>/mcp</code>, que aceita POST e GET</td><td>Um ponto de entrada para tudo</td></tr>
+<tr><td><strong>SSE</strong> (Server-Sent Events)</td><td>Uma resposta HTTP que fica aberta e entrega várias mensagens, como eventos <code>data: {...}</code></td><td>O servidor envia mais de uma mensagem</td></tr>
+<tr><td><strong>Sessão</strong></td><td>O cabeçalho <code>Mcp-Session-Id</code>, criado no <code>initialize</code> e enviado em todo pedido seguinte</td><td>O servidor sabe de que cliente é cada pedido</td></tr>
+</table></div>
+<p>A resposta a um POST pode ser <code>Content-Type: application/json</code> (uma mensagem só) ou <code>text/event-stream</code> (um stream SSE). O cliente precisa aceitar as duas.</p>
+<div class="key"><strong>A ideia central</strong><p>O servidor continua sem poder abrir conexões. O que muda é que o cliente deixa respostas abertas, como SSE, para o servidor escrever nelas. E a sessão liga todos esses canais ao mesmo cliente.</p></div>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--green)"><i><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4L15 12l-3-3z"/></svg></i>Como resolver</div>
+<h2>A mesma conversa, agora por HTTP</h2>
+<p>Rodamos o servidor <code>loja</code> com <code>mcp.run("streamable-http")</code> e falamos com ele por <code>curl</code>. Cada passo abaixo é uma troca real.</p>
+
+<h3>1. Contra a falta de memória: a sessão nasce no <code>initialize</code></h3>
+<p>O cliente envia o <code>initialize</code> por POST, aceitando JSON e SSE:</p>
+<pre><code>POST /mcp
+Content-Type: application/json
+Accept: application/json, text/event-stream
+
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{...}}</code></pre>
+<p>A resposta traz o identificador da sessão num cabeçalho:</p>
+<div class="panel"><b>Resposta <span>200 OK</span></b>
+<pre><code>content-type: text/event-stream
+mcp-session-id: 83193c02af474773be63923f7c05164a
+
+event: message
+data: {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-11-25",...}}</code></pre></div>
+<p>A partir daí, todo pedido leva <code>Mcp-Session-Id</code> e <code>MCP-Protocol-Version: 2025-11-25</code>. A notificação <code>initialized</code> recebe <code>202 Accepted</code>, sem corpo. Um pedido sem a sessão é recusado:</p>
+<div class="panel"><b>POST sem <code>Mcp-Session-Id</code> <span>400 Bad Request</span></b>
+<p><span class="lost">Bad Request: Missing session ID</span></p></div>
+
+<h3>2. Contra o silêncio: a resposta do POST vira um stream</h3>
+<p>Para <code>tools/call exportar_pedidos</code>, o servidor responde com <code>text/event-stream</code> e escreve as notificações na mesma resposta, antes do resultado:</p>
+<div class="panel"><b>Resposta ao POST <span>text/event-stream</span></b>
+<pre><code>data: {"method":"notifications/message","params":{"level":"info","data":"Lendo 1.200 pedidos"},...}
+data: {"method":"notifications/progress","params":{"progressToken":"exp-1","progress":0.0,"total":3.0,...}}
+   ... mais quatro notificações ...
+data: {"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"pedidos-2026-11.xlsx"}],...}}</code></pre></div>
+<p>Quando o resultado sai, esse stream fecha. O curso chama isso de stream <strong>da ferramenta</strong>: ele existe só durante uma chamada.</p>
+
+<h3>3. Contra o servidor mudo: um GET que fica aberto</h3>
+<p>Para mensagens que não respondem a nenhum POST, o cliente abre um stream com GET:</p>
+<pre><code>GET /mcp
+Accept: text/event-stream
+Mcp-Session-Id: 83193c02af474773be63923f7c05164a</code></pre>
+<p>O servidor responde <code>200</code> com <code>text/event-stream</code> e não fecha. Esse é o stream <strong>principal</strong>: fica aberto indefinidamente, e o servidor o usa para enviar pedidos ao cliente. No nosso teste, com sessão e streams ligados, <code>resumir_avaliacoes</code> funcionou: o pedido de sampling chegou ao cliente, e o resumo voltou.</p>
+<div class="fig">
+<svg viewBox="0 0 728 230" role="img" aria-label="Duas conexões SSE da mesma sessão: o stream principal, aberto por GET, fica aberto e leva pedidos do servidor. O stream da ferramenta, aberto por um POST tools/call, leva logs e o resultado e fecha no fim.">
+<defs><marker id="b3" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="s3" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--back)"/></marker></defs>
+<rect x="20" y="80" width="130" height="60" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="85" y="106" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Cliente</text><text x="85" y="125" font-size="12" text-anchor="middle" class="m" fill="var(--muted)">sessão 8319…</text>
+<rect x="578" y="80" width="130" height="60" rx="4" fill="var(--bg)" stroke="var(--line2)"/><text x="643" y="114" font-size="15" font-weight="500" text-anchor="middle" fill="var(--ink)">Servidor</text>
+<rect x="200" y="10" width="330" height="88" rx="4" fill="none" stroke="var(--line2)"/>
+<text x="214" y="30" font-size="13" font-weight="600" fill="var(--ink)">Stream principal (GET)</text>
+<text x="214" y="48" font-size="12" fill="var(--muted)">aberto sempre; pedidos do servidor</text>
+<path d="M576 74H154" stroke="var(--back)" stroke-width="2" marker-end="url(#s3)"/><text x="364" y="68" font-size="12" text-anchor="middle" class="m" fill="var(--muted)">sampling/createMessage</text>
+<rect x="200" y="120" width="330" height="104" rx="4" fill="none" stroke="var(--line2)"/>
+<text x="214" y="140" font-size="13" font-weight="600" fill="var(--ink)">Stream da ferramenta (POST)</text>
+<text x="214" y="158" font-size="12" fill="var(--muted)">um por chamada; fecha com o resultado</text>
+<path d="M152 176H576" stroke="var(--blue)" stroke-width="2" marker-end="url(#b3)"/><text x="364" y="170" font-size="12" text-anchor="middle" class="m" fill="var(--muted)">tools/call</text>
+<path d="M576 208H154" stroke="var(--back)" stroke-width="2" marker-end="url(#s3)"/><text x="364" y="202" font-size="12" text-anchor="middle" class="m" fill="var(--muted)">logs … resultado</text>
+</svg>
+</div>
+<p class="note">No nosso teste, o progresso chegou no stream da ferramenta, junto com os logs. O curso desenha o progresso no stream principal. Para a prova, siga o curso: pedidos do servidor e progresso no principal; logs e resultado no da ferramenta.</p>
+
+<h3>4. Contra a sessão eterna: encerrar e expirar</h3>
+<p>O cliente encerra a sessão com <code>DELETE /mcp</code> e o cabeçalho da sessão. Depois disso, o mesmo identificador recebe <code>404</code>:</p>
+<div class="panel"><b>POST com a sessão encerrada <span>404 Not Found</span></b>
+<p><span class="lost">Session not found</span></p></div>
+<p>O servidor também pode encerrar uma sessão a qualquer momento. Ao receber <code>404</code>, o cliente deve começar outra, com um <code>initialize</code> novo e sem o identificador antigo.</p>
+
+<h3>5. Contra o site malicioso: proteger o endereço</h3>
+<p>Uma página aberta no navegador pode tentar chamar um servidor MCP local. A especificação exige validar o cabeçalho <code>Origin</code> e responder <code>403</code> quando ele for inválido. Um servidor local deve escutar só em <code>127.0.0.1</code>, não em <code>0.0.0.0</code>. E o identificador de sessão deve ser imprevisível, porque quem o tiver fala em nome do cliente.</p>
+
+<h3>6. Contra a surpresa em produção: dois interruptores</h3>
+<p>No SDK Python, <code>FastMCP</code> tem duas opções, <code>stateless_http</code> e <code>json_response</code>, ambas <code>False</code> por padrão. O curso avisa que ligá-las desmonta parte do que vimos aqui: sem sessão não há stream principal, e sem SSE não há notificações. Por que alguém as ligaria é o assunto da próxima lição. Por ora, a regra do curso: teste com o mesmo transporte e as mesmas opções que vai usar em produção.</p>
+
+<div class="tw"><table>
+<tr><th>Problema</th><th>Correção</th><th>O que ainda sobra</th></tr>
+<tr><td>Servidor sem memória</td><td><code>Mcp-Session-Id</code></td><td>A sessão vive num servidor específico</td></tr>
+<tr><td>Uma resposta só</td><td>Resposta do POST como SSE</td><td>O stream fecha com o resultado</td></tr>
+<tr><td>Servidor não inicia pedidos</td><td>Stream principal por GET</td><td>Uma conexão aberta por cliente</td></tr>
+<tr><td>Sessões esquecidas</td><td><code>DELETE</code> e <code>404</code></td><td>O cliente precisa recomeçar</td></tr>
+<tr><td>Chamadas de outros sites</td><td>Validar <code>Origin</code>, autenticar</td><td>Gerir credenciais</td></tr>
+</table></div>
+<p class="note">Trocas executadas para esta lição com o SDK Python 1.30.0, a versão 1 usada no curso, num servidor local. Os identificadores de sessão são de execuções diferentes.</p>
+
+<h3>7. Antes de usar: o StreamableHTTP mudou</h3>
+<div class="panel warn"><b>Protocolo 2026-07-28 <span>breaking change</span></b>
+<p>O curso ensina o MCP de antes da revisão 2026-07-28. Nela, as sessões e o cabeçalho <code>Mcp-Session-Id</code> foram removidos, assim como o stream por GET: um servidor novo responde <code>405</code> a GET e DELETE. Cada pedido se basta e leva a versão e as capacidades em <code>_meta</code>.</p>
+<p>O POST continua respondendo com JSON ou SSE, e progresso e logs continuam no stream da resposta. Os pedidos do servidor (sampling, roots) voltam dentro da resposta, como <code>InputRequiredResult</code>. Avisos de mudança de lista vão por <code>subscriptions/listen</code>, um POST de longa duração. Fechar o stream passa a significar cancelar o pedido.</p></div>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--purple)"><i><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></i>Termos</div>
+<dl>
+<div><dt>StreamableHTTP</dt><dd>O transporte HTTP do MCP: um endereço que recebe POST e GET e responde com JSON ou SSE.<small>Evite: “HTTP+SSE”, o transporte antigo que ele substituiu</small></dd></div>
+<div><dt>SSE (Server-Sent Events)</dt><dd>Uma resposta HTTP com <code>Content-Type: text/event-stream</code> que fica aberta e entrega várias mensagens.<small>Evite: “WebSocket”, que é outro protocolo</small></dd></div>
+<div><dt>Mcp-Session-Id</dt><dd>Cabeçalho com o identificador da sessão, criado na resposta ao <code>initialize</code> e repetido em todo pedido seguinte.<small>Evite: “token de acesso”, pois não autentica</small></dd></div>
+<div><dt>Stream principal</dt><dd>O SSE aberto por GET, que fica aberto e leva pedidos do servidor ao cliente.<small>Evite: “conexão do servidor”</small></dd></div>
+<div><dt>Stream da ferramenta</dt><dd>O SSE que responde a um POST de <code>tools/call</code> e fecha quando o resultado sai.<small>Evite: “resposta parcial”</small></dd></div>
+<div><dt>MCP-Protocol-Version</dt><dd>Cabeçalho com a versão negociada, obrigatório em todo pedido HTTP depois do <code>initialize</code>.<small>Evite: “versão da API”</small></dd></div>
+</dl>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--teal)"><i><svg viewBox="0 0 24 24"><path d="m9 11 3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></i>Teste</div>
+<div class="q"><p>1. Por que o HTTP comum não basta para <code>sampling/createMessage</code>?</p>
+<button>Porque o JSON-RPC não funciona sobre HTTP</button>
+<button data-ok>Porque no HTTP só o cliente inicia, e o servidor não tem como chegar até ele</button>
+<button>Porque o sampling exige STDIO</button>
+<div class="why" hidden>O cliente, como o chat de um site, não tem um endereço que o servidor possa chamar. O StreamableHTTP contorna isso deixando um stream SSE aberto pelo cliente.</div></div>
+
+<div class="q"><p>2. Onde o cliente recebe o <code>Mcp-Session-Id</code>, e o que faz com ele?</p>
+<button>No corpo do <code>tools/list</code>, e o guarda para logs</button>
+<button data-ok>No cabeçalho da resposta ao <code>initialize</code>, e o envia em todo pedido seguinte</button>
+<button>Na URL do endereço, e o troca a cada pedido</button>
+<div class="why" hidden>O servidor cria a sessão ao responder o <code>initialize</code>. Depois, um pedido sem ela recebe <code>400</code>, e um com uma sessão encerrada recebe <code>404</code>.</div></div>
+
+<div class="q"><p>3. O cliente recebe <code>404 Session not found</code> num pedido que funcionava há uma hora. O que deve fazer?</p>
+<button>Repetir o pedido com a mesma sessão até funcionar</button>
+<button data-ok>Iniciar uma sessão nova, com um <code>initialize</code> sem o identificador antigo</button>
+<button>Trocar para STDIO</button>
+<div class="why" hidden>A especificação diz que o 404 significa sessão encerrada, e que o cliente deve começar outra.</div></div>
+
+<div class="q"><p>4. Segundo o curso, qual stream fica aberto indefinidamente, e qual fecha com o resultado?</p>
+<button data-ok>O do GET fica aberto; o do POST de <code>tools/call</code> fecha</button>
+<button>O do POST fica aberto; o do GET fecha</button>
+<button>Os dois fecham a cada mensagem</button>
+<div class="why" hidden>O GET abre o stream principal, para pedidos do servidor. Cada <code>tools/call</code> ganha um stream próprio, que termina com o resultado.</div></div>
+
+<div class="q"><p>5. Um servidor MCP local escuta em <code>0.0.0.0:8000</code> e não confere <code>Origin</code>. Qual é o risco?</p>
+<button>Nenhum, porque é local</button>
+<button data-ok>Outras máquinas da rede e páginas abertas no navegador podem chamar as ferramentas</button>
+<button>O SSE fica mais lento</button>
+<div class="why" hidden>A especificação manda validar <code>Origin</code>, responder 403 aos inválidos e escutar só em 127.0.0.1 quando o servidor é local.</div></div>
+</section>
+
+<section>
+<div class="sec" style="--c:var(--sand)"><i><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></i>Fontes</div>
+<ul class="src">
+<li><a href="https://academy.claude.com/courses/model-context-protocol-advanced-topics/streamablehttp-in-depth">Claude Academy, “MCP: Advanced topics”, lição “StreamableHTTP in depth”</a><span class="next">Leia a seguir</span><br>A sessão, o GET e as duas conexões SSE. Antes dela, a lição “The StreamableHTTP transport”.</li>
+<li><a href="https://modelcontextprotocol.io/specification/2025-11-25/basic/transports">Model Context Protocol, “Transports” (2025-11-25)</a><br>As regras de POST, GET, SSE, sessões e segurança.</li>
+<li><a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http">Model Context Protocol, “Streamable HTTP” (2026-07-28)</a><br>Como o transporte funciona sem sessão e sem GET.</li>
+</ul>
+</section>
+
+</main>
+<script>
+document.querySelectorAll('.q').forEach(q=>{
+  const bs=q.querySelectorAll('button'),why=q.querySelector('.why');
+  why.setAttribute('role','status');
+  bs.forEach(b=>b.onclick=()=>{
+    bs.forEach(x=>{x.disabled=true;if('ok' in x.dataset)x.classList.add('ok')});
+    if(!('ok' in b.dataset))b.classList.add('no');
+    why.hidden=false;
+  });
+});
+</script>
+</body>
+</html>
